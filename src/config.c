@@ -182,38 +182,38 @@ static void USER_FUNC httpd_page_firmware(char *url, char *rsp)
 #endif
 
 static const char *main_page =
-	"<!DOCTYPE html><html><head><title>HFeasy v%d.%d</title><link rel=\"stylesheet\" href=\"/styles.css\"></head><body>"\
-	"<h1>HFeasy v%d.%d</h1><hr>"\
-	"<button id=\"btn_on\">ON</button>"\
-	"<button id=\"btn_off\">OFF</button>"\
-	"<hr>"\
-	"<table><tr>"\
-	"<tr><td><a href=\"config\">Device</a>"\
-	"<tr><td><a href=\"config_mqtt\">MQTT</a>"\
-	"<tr><td><a href=\"config_gpio\">GPIO</a>"\
-	"<tr><td><a href=\"config_wifi\">WiFi</a>"\
-	"<tr><td><a href=\"config_network\">Network</a>"\
-	"<tr><td><a href=\"ntp\">NTP</a>"\
-	"<tr><td><a href=\"timer\">Timers</a>"\
-	"<tr><td><a href=\"status\">Status</a>"\
-	"<tr><td><a href=\"log\">Logs</a>"\
-	"<tr><td><a href=\"iweb.html\">Upgrade</a>"\
-	"<tr><td><a href=\"hf\">HF</a>"\
-	"</table>"\
-	"<hr><form action=\"save\" method=\"GET\"><input type=\"submit\" value=\"Save changes to flash and restart\" name=\"save\"></form>"\
-	"<hr><form action=\"save\" method=\"GET\"><input type=\"submit\" value=\"Restart\" name=\"restart\"></form>"\
-	"<script type=\"text/javascript\">"\
-	"const bon = document.getElementById('btn_on');"\
-	"const boff = document.getElementById('btn_off');"\
-	"bon.addEventListener('click', async _ => { try { const response = await fetch('/state?sw=255', {method: 'get'}); } catch(err) { console.error(`Error: ${err}`); }});"\
-	"boff.addEventListener('click', async _ => { try { const response = await fetch('/state?sw=0', {method: 'get'}); } catch(err) { console.error(`Error: ${err}`); }});"\
-	"</script>"\
+	"<!DOCTYPE html><html><head><title>HFeasy</title><link rel='stylesheet' href='/styles.css'></head><body>"
+	"<h1>HFeasy (build: " __DATE__ " " __TIME__ ")</h1><hr>"
+	"<table><tr>"
+	  "<tr><td><a href='config'>Device</a>"
+	  "<tr><td><a href='config_mqtt'>MQTT</a>"
+	  "<tr><td><a href='config_gpio'>GPIO</a>"
+	  "<tr><td><a href='config_wifi'>WiFi</a>"
+	  "<tr><td><a href='config_network'>Network</a>"
+	  "<tr><td><a href='ntp'>NTP</a>"
+	  "<tr><td><a href='timer'>Timers</a>"
+	  "<tr><td><a href='status'>Status</a>"
+	  "<tr><td><a href='log'>Logs</a>"
+	  "<tr><td><a href='iweb.html'>Upgrade</a>"
+	  "<tr><td><a href='hf'>HF</a>"
+	"</table>"
+
+	"<hr>"
+	"LED Control: "
+	"<button onclick=\"fetch('/state?sw=255')\"> On</button>"
+        "<button onclick=\"fetch('/state?sw=0')\"> Off</button>"
+
+	"<hr>"
+
+	"<button type='button' onclick=\"location.href='iweb.html'\">Upgrade</button> "
+        "<button type='button' onclick=\"location.href='save?save'\">Save changes to flash and restart</button> "
+        "<button type='button' onclick=\"location.href='save?restart'\">Restart</button>"
+
 	"</body></html>";
 
 static void USER_FUNC httpd_page_main(char *url, char *rsp)
 {
-	snprintf(rsp, HTTPD_MAX_PAGE_SIZE, main_page, HFEASY_VERSION_MAJOR, HFEASY_VERSION_MINOR,
-			HFEASY_VERSION_MAJOR, HFEASY_VERSION_MINOR);
+	snprintf(rsp, HTTPD_MAX_PAGE_SIZE, main_page);
 
 	log_printf("page_size=%d\r\n", strlen(rsp));
 
