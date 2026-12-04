@@ -23,9 +23,8 @@ void get_ip_addr(char *ip)
 
 
 static const char *config_page_wifi =
-	"<!DOCTYPE html><html><head><title>HFeasy config v%d.%d</title><link rel=\"stylesheet\" href=\"styles.css\"></head><body>"\
-	"<h1>WiFi</h1><hr>"\
-	"<a href=\"/\">Go back</a>"\
+	"%s"\
+	"<h2>WiFi</h2>"\
 	"<form action=\"config_wifi\" method=\"GET\"><table>"\
 	"<TR><TH colspan=\"2\">WiFi config"\
 	"<TR><TD>Mode<TD><select name=\"wmode\">"\
@@ -47,7 +46,7 @@ static const char *config_page_wifi =
 	"</select>"\
 	"<TR><TD>Password<TD><input type=\"text\" name=\"stapass\" value=\"%s\">"\
 	"</table><input type=\"submit\" value=\"Apply\" name=\"apply\"></form>"\
-	"</body></html>";
+	"%s";
 	
 static void USER_FUNC httpd_page_config_wifi(char *url, char *rsp)
 {
@@ -133,7 +132,7 @@ static void USER_FUNC httpd_page_config_wifi(char *url, char *rsp)
 		}
 	}
 	
-	sprintf(rsp, config_page_wifi, HFEASY_VERSION_MAJOR, HFEASY_VERSION_MINOR,
+	snprintf(rsp, HTTPD_MAX_PAGE_SIZE, config_page_wifi, hfeasy_web_header,
 					wmode == 0 ? "selected" : "",
 					wmode == 1 ? "selected" : "",
 					wmode == 2 ? "selected" : "",
@@ -144,15 +143,14 @@ static void USER_FUNC httpd_page_config_wifi(char *url, char *rsp)
 					enc == 0 ? "selected" : "",
 					enc == 1 ? "selected" : "",
 					enc == 2 ? "selected" : "",
-					pass);
+					pass, hfeasy_web_footer);
 
 	log_printf("page_size=%d\r\n", strlen(rsp));
 }
 
 static const char *config_page_network =
-	"<!DOCTYPE html><html><head><title>HFeasy config v%d.%d</title><link rel=\"stylesheet\" href=\"styles.css\"></head><body onload=\"check()\">"\
-	"<h1>WiFi</h1><hr>"\
-	"<a href=\"/\">Go back</a>"\
+	"%s"\
+	"<h2>Network</h2>"\
 	"<form action=\"config_network\" method=\"GET\"><table>"\
 	"<TR><TH colspan=\"2\">Network settings"\
 	"<TR><TD>DHCP (automatic IP)<TD><input id=\"idhcp\" %s type=\"checkbox\" name=\"dhcp\" value=\"1\" onclick=\"check()\">"\
@@ -174,8 +172,9 @@ static const char *config_page_network =
 	"document.getElementById(\"igw\").disabled = false;"\
 	"document.getElementById(\"idns\").disabled = false;"\
 	"}}"\
+	"check();"\
 	"</script>"\
-	"</body></html>";
+	"%s";
 
 static void USER_FUNC httpd_page_config_network(char *url, char *rsp)
 {
@@ -238,8 +237,8 @@ static void USER_FUNC httpd_page_config_network(char *url, char *rsp)
 		}
 	} 
 	
-	sprintf(rsp, config_page_network, HFEASY_VERSION_MAJOR, HFEASY_VERSION_MINOR,
-					dhcp ? "checked": "", ip, mask, gw, dns);
+	snprintf(rsp, HTTPD_MAX_PAGE_SIZE, config_page_network, hfeasy_web_header,
+					dhcp ? "checked": "", ip, mask, gw, dns, hfeasy_web_footer);
 }
 
 

@@ -30,6 +30,8 @@ SOFTWARE.
 
 struct hfeasy_state state;
 static hftimer_handle_t reset_timer;
+const char BUILD_TIMESTAMP[] = __DATE__ ", " __TIME__;
+static char standard_web_footer[128];
 
 #if defined(__LPXX00__)
 
@@ -102,10 +104,8 @@ void USER_FUNC reboot(void)
 }
 
 static const char *config_page_save =
-	"<!DOCTYPE html><html><head>"\
-	"<meta http-equiv=\"refresh\" content=\"5;url=/\" />"\
-	"<title>HFeasy config v%d.%d</title><link rel=\"stylesheet\" href=\"styles.css\"></head><body>"\
-	". Please wait...</body></html>";
+	"%s<script>setTimeout(function(){window.location.href='/'},5000)</script>"\
+	"<p>%s...</p>%s";
 
 static void USER_FUNC httpd_page_save(char *url, char *rsp)
 {
@@ -123,7 +123,8 @@ static void USER_FUNC httpd_page_save(char *url, char *rsp)
 	if (ret > 0) {
 		reboot();
 	}
-	sprintf(rsp, config_page_save, HFEASY_VERSION_MAJOR, HFEASY_VERSION_MINOR, save ? "Saving config to flash" : "Restarting");
+	snprintf(rsp, HTTPD_MAX_PAGE_SIZE, config_page_save, hfeasy_web_header,
+	         save ? "Saving config to flash" : "Restarting", hfeasy_web_footer);
 }
 
 
@@ -157,7 +158,6 @@ static void USER_FUNC httpd_page_at(char *url, char *rsp)
 static const char *firmware_page =
 	"<!DOCTYPE html><html><head><title>HFeasy v%d.%d</title><link rel=\"stylesheet\" href=\"/styles.css\"></head><body>"\
 	"<h1>Firmare</h1><hr>"\
-	"<a href=\"config\">Go back</a>"\
 	"<form action=\"firmware\" method=\"GET\"><table>"\
 	"<th colspan=\"2\">Firmware"\
 	"<tr><td>Update firmware from: <td><input type=\"text\" name=\"fwurl\" value=\"%s\"><td><input type=\"submit\" value=\"Update\">"\
@@ -181,15 +181,22 @@ static void USER_FUNC httpd_page_firmware(char *url, char *rsp)
 }
 #endif
 
+const char *hfeasy_web_header =
+	"<!DOCTYPE html><html><head><title>HFeasy</title>"\
+	"<link rel='stylesheet' href='/styles.css'></head><body>"\
+	"<header><h1>HFeasy</h1></header>"\
+	"<hr><main>";
+
+const char *hfeasy_web_footer = standard_web_footer;
+
 static const char *main_page =
-	"<!DOCTYPE html><html><head><title>HFeasy</title><link rel='stylesheet' href='/styles.css'></head><body>"
-	"<h1>HFeasy (build: " __DATE__ " " __TIME__ ")</h1><hr>"
 	"<table><tr>"
 	  "<tr><td><a href='config'>Device</a>"
 	  "<tr><td><a href='config_mqtt'>MQTT</a>"
 	  "<tr><td><a href='config_gpio'>GPIO</a>"
 	  "<tr><td><a href='config_wifi'>WiFi</a>"
 	  "<tr><td><a href='config_network'>Network</a>"
+	  "<tr><td><a href='uart'>UART</a>"
 	  "<tr><td><a href='ntp'>NTP</a>"
 	  "<tr><td><a href='timer'>Timers</a>"
 	  "<tr><td><a href='status'>Status</a>"
@@ -205,22 +212,49 @@ static const char *main_page =
 
 	"<button type='button' onclick=\"location.href='iweb.html'\">Upgrade</button> "
         "<button type='button' onclick=\"location.href='save?save'\">Save changes to flash and restart</button> "
-        "<button type='button' onclick=\"location.href='save?restart'\">Restart</button>"
-
-	"</body></html>";
+        "<button type='button' onclick=\"location.href='save?restart'\">Restart</button>";
 
 static void USER_FUNC httpd_page_main(char *url, char *rsp)
 {
-	snprintf(rsp, HTTPD_MAX_PAGE_SIZE, main_page);
+	snprintf(rsp, HTTPD_MAX_PAGE_SIZE, "%s%s%s",
+	         hfeasy_web_header, main_page, hfeasy_web_footer);
 
 	log_printf("page_size=%d\r\n", strlen(rsp));
 
 }
 
+static void USER_FUNC httpd_page_uart(char *url, char *rsp)
+{
+	static const char *uart_page =
+		"<h2>UART</h2>"\
+		"<label for=\"uart-data\">Text to send</label> "\
+		"<input id=\"uart-data\" type=\"text\" maxlength=\"90\"> "\
+		"<button type=\"button\" onclick=\"sendToUart1()\">Send to UART1</button>"\
+		"<p id=\"uart-status\" aria-live=\"polite\"></p>"\
+		"<script>"\
+		"function sendToUart1() {"\
+		"var bytes = new TextEncoder().encode(document.getElementById('uart-data').value);"\
+		"var status = document.getElementById('uart-status');"\
+		"if (bytes.length === 0) { status.textContent = 'Enter text to send.'; return; }"\
+		"if (bytes.length > 90) { status.textContent = 'Maximum 90 UTF-8 bytes.'; return; }"\
+		"var hex = '';"\
+		"for (var i = 0; i < bytes.length; i++) {"\
+		"hex += ('0' + bytes[i].toString(16)).slice(-2);"\
+		"}"\
+		"fetch('/uart_send?hex=' + hex)"\
+		".then(function(response) { return response.text(); })"\
+		".then(function(result) { status.textContent = result; })"\
+		".catch(function() { status.textContent = 'UART1 request failed.'; });"\
+		"}"\
+		"</script>";
+
+	snprintf(rsp, HTTPD_MAX_PAGE_SIZE, "%s%s%s",
+	         hfeasy_web_header, uart_page, hfeasy_web_footer);
+}
+
 static const char *config_page =
-	"<!DOCTYPE html><html><head><title>HFeasy v%d.%d</title><link rel=\"stylesheet\" href=\"/styles.css\"></head><body>"\
-	"<h1>HFeasy config page</h1><hr>"\
-	"<a href=\"/\">Go back</a>"\
+	"%s"\
+	"<h2>Device configuration</h2>"\
 	"<form action=\"/config\" method=\"GET\"><table>"\
 	"<th colspan=\"2\">Device"\
 	"<TR><TD>Type<TD><select name=\"device\">"\
@@ -264,7 +298,7 @@ static const char *config_page =
 	"<tr><td>Power on state<td><input type=\"text\" name=\"pwron\" value=\"%d\"> (0=off, >0=on; dimmer: level=0~128)"\
 	"</table><input type=\"submit\" value=\"Apply\"></form>"\
 	"<br>Note: After changing device and/or after setting custom gpio's, save to flash and reboot"\
-	"</body></html>";
+	"%s";
 
 
 static void USER_FUNC httpd_page_config(char *url, char *rsp)
@@ -340,7 +374,7 @@ static void USER_FUNC httpd_page_config(char *url, char *rsp)
 		state.cfg.pwron_state = atoi(tmp);
 	}
 	
-	snprintf(rsp, HTTPD_MAX_PAGE_SIZE, config_page, HFEASY_VERSION_MAJOR, HFEASY_VERSION_MINOR,
+	snprintf(rsp, HTTPD_MAX_PAGE_SIZE, config_page, hfeasy_web_header,
 		state.cfg.device == 0 ? "selected" : "",
 		state.cfg.device == 1 ? "selected" : "",
 #ifdef __LPXX00__
@@ -370,7 +404,8 @@ static void USER_FUNC httpd_page_config(char *url, char *rsp)
 		state.cfg.led[1] == 5 ? "selected" : "",
 		state.cfg.led[1] == 6 ? "selected" : "",
 		state.cfg.led[1] == 7 ? "selected" : "",
-		(int)state.cfg.pwron_state
+		(int)state.cfg.pwron_state,
+		hfeasy_web_footer
 	);
 
 	leds_ctrl_if(LED_CONFIG_FIND, "n5f5n2f2n2f2n5f5n1f1r", "f"); /* "find" blink pattern */
@@ -380,9 +415,8 @@ static void USER_FUNC httpd_page_config(char *url, char *rsp)
 
 
 static const char *config_page_mqtt =
-	"<!DOCTYPE html><html><head><title>HFeasy v%d.%d</title><link rel=\"stylesheet\" href=\"styles.css\"></head><body>"\
-	"<h1>HFeasy MQTT config page</h1><hr>"\
-	"<a href=\"/\">Go back</a>"\
+	"%s"\
+	"<h2>MQTT configuration</h2>"\
 	"<form action=\"/config_mqtt\" method=\"GET\"><table>"\
 	"<TH colspan=\"2\">MQTT client"\
 	"<TR><TD>Server IP<TD><input type=\"text\" name=\"host\" value=\"%s\">"\
@@ -395,7 +429,7 @@ static const char *config_page_mqtt =
 	"<TR><TD>ON value<TD><input type=\"text\" name=\"on_val\" value=\"%s\">"\
 	"<TR><TD>OFF value<TD><input type=\"text\" name=\"off_val\" value=\"%s\">"\
 	"</table><input type=\"submit\" value=\"Apply\"></form>"\
-	"</body></html>";
+	"%s";
 
 static void USER_FUNC httpd_page_config_mqtt(char *url, char *rsp)
 {
@@ -441,19 +475,19 @@ static void USER_FUNC httpd_page_config_mqtt(char *url, char *rsp)
 	if (ret > 0)
 		strcpy(state.cfg.mqtt_off_value, tmp);
 	
-	sprintf(rsp, config_page_mqtt, HFEASY_VERSION_MAJOR, HFEASY_VERSION_MINOR,
+	snprintf(rsp, HTTPD_MAX_PAGE_SIZE, config_page_mqtt, hfeasy_web_header,
 					state.cfg.mqtt_server_hostname, state.cfg.mqtt_server_port,
 					state.cfg.mqtt_server_user, state.cfg.mqtt_server_pass,
 					state.cfg.mqtt_topic, state.cfg.mqtt_full_topic, state.cfg.mqtt_qos,
-					state.cfg.mqtt_on_value, state.cfg.mqtt_off_value);
+					state.cfg.mqtt_on_value, state.cfg.mqtt_off_value,
+					hfeasy_web_footer);
 
 	u_printf("page_size=%d\r\n", strlen(rsp));
 }
 
 static const char *config_page_gpio =
-	"<!DOCTYPE html><html><head><title>HFeasy v%d.%d</title><link rel=\"stylesheet\" href=\"styles.css\"></head><body>"\
-	"<h1>HFeasy GPIO config</h1><hr>"\
-	"<a href=\"/\">Go back</a>"\
+	"%s"\
+	"<h2>GPIO configuration</h2>"\
 	"<form action=\"/config_gpio\" method=\"GET\"><table>"\
 	"<TR><TD>Module type<TD><select %s name=\"hfmod\">"
 #if defined(__LPXX00__)
@@ -482,7 +516,7 @@ static const char *config_page_gpio =
 	"<tr><td>Recovery timer (1000ms to 30000ms)<TD><input type=\"text\" name=\"rt\" value=\"%u\"><TD>Push button: press the button for this time to start recovery mode.<br>Toggle switch: read below."\
 	"<tr><td>Recovery # of toggles (min. 4)<TD><input type=\"text\" name=\"tc\" value=\"%u\"><TD>(toggle switch only) Toggle the switch this many times in the time window defined above to start recovery mode."\
 	"</table><input type=\"submit\" name=\"gpio2\" value=\"Apply\"></form>"\
-	"</body></html>";
+	"%s";
 
 
 static void USER_FUNC httpd_page_config_gpio(char *url, char *rsp)
@@ -570,7 +604,7 @@ static void USER_FUNC httpd_page_config_gpio(char *url, char *rsp)
 		}
 	}
 
-	sprintf(rsp, config_page_gpio, HFEASY_VERSION_MAJOR, HFEASY_VERSION_MINOR,
+	snprintf(rsp, HTTPD_MAX_PAGE_SIZE, config_page_gpio, hfeasy_web_header,
 		
 		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled",
 #if defined (__LPXX00__)
@@ -599,7 +633,8 @@ static void USER_FUNC httpd_page_config_gpio(char *url, char *rsp)
 		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled",
 		state.cfg.debounce_time,
 		state.cfg.recovery_time,
-		state.cfg.recovery_count
+		state.cfg.recovery_count,
+		hfeasy_web_footer
 	);
 	log_printf("page_size=%d\r\n", strlen(rsp));
 }
@@ -634,9 +669,8 @@ static void get_reset_reason(uint32_t r, char *s)
 }
 
 static const char *status_page =
-	"<!DOCTYPE html><html><head><title>HFeasy v%d.%d</title><link rel=\"stylesheet\" href=\"styles.css\"></head><body>"\
-	"<h1>HF Easy v%d.%d module status</h1><hr>"\
-	"<a href=\"/\">Go back</a>"\
+	"%s"\
+	"<h2>Module status</h2><hr>"\
   "<h2>System</h2><br>"\
 	"Reset flags: %08x, reason: %s<br>Free memory: %u bytes<br>"\
 	"Uptime: %s"\
@@ -651,7 +685,7 @@ static const char *status_page =
 	"<h2>Connectivity</h2>"\
 	"Hostname: %s<br>"\
 	"MQTT server: %s"\
-  "</body></html>";
+	"%s";
 
 
 const char *relay_change_src[] = { "HTTP", "MQTT", "TIMER", "SWITCH", "SWUP", "SWDOWN", "POWER ON" };
@@ -705,8 +739,8 @@ static void USER_FUNC httpd_page_status(char *url, char *rsp)
 	i /= 24;
 	sprintf(uptime, "%d days %dh%dm%ds", (int)i, (int)h, (int)m, (int)s);
 	
-	sprintf(rsp, status_page, HFEASY_VERSION_MAJOR, HFEASY_VERSION_MINOR,
-					HFEASY_VERSION_MAJOR, HFEASY_VERSION_MINOR,
+	snprintf(rsp, HTTPD_MAX_PAGE_SIZE, status_page,
+					hfeasy_web_header,
 					state.reset_reason, rr, hfsys_get_memory(), uptime,
 					gpio_get_state(GPIO_SWITCH_PUSH) ? "High" : "Low",
 					state.relay_state ? "Closed(On)" : "Open(Off)",
@@ -714,7 +748,8 @@ static void USER_FUNC httpd_page_status(char *url, char *rsp)
 					(state.relay_modifier >> 6) & 1, (state.relay_modifier >> 4) & 3,
 					cd_off, cd_on,
 					state.module_name,
-					state.mqtt_ready ? "Connected" : "Disconnected");
+					state.mqtt_ready ? "Connected" : "Disconnected",
+					hfeasy_web_footer);
 }
 
 /*
@@ -742,11 +777,11 @@ void log_read(uint32_t line, char *txt)
 
 
 static const char *log_page =
-	"<!DOCTYPE html><html><head><title>HFeasy v%d.%d</title></head><body>"\
-	"<h1>HF Easy v%d.%d log</h1><hr>"\
-	"<a href=\"/\">Go back</a><hr>"\
 	"%s"\
-  "</body></html>";
+	"<h2>Log</h2>"\
+	"<hr>"\
+	"%s"\
+	"%s";
 
 
 #define LOG_BUF_SIZE 1024
@@ -761,6 +796,7 @@ void USER_FUNC log_printf(const char *fmt, ...)
 	char *buf;
 	char lnr[10];
 	const char *nl = "<br>";
+	size_t log_entry_size;
 	int ret;
 	va_list ap;
 
@@ -781,8 +817,8 @@ void USER_FUNC log_printf(const char *fmt, ...)
 	va_end(ap);
 	snprintf(lnr, 10-1, "%d: ", line++);
 	if (ret > 0) {
-		
-		while ((p - log_buf) > (LOG_BUF_SIZE - (strlen(buf) + strlen(nl) + strlen(lnr) + 1))) {
+		log_entry_size = strlen(buf) + strlen(nl) + strlen(lnr) + 1;
+		while ((size_t)(p - log_buf) + log_entry_size > LOG_BUF_SIZE) {
 			f = strstr(log_buf, nl);
 			f += 4;
 			p = log_buf;
@@ -804,9 +840,8 @@ void USER_FUNC log_printf(const char *fmt, ...)
 
 static void USER_FUNC httpd_page_log(char *url, char *rsp)
 {
-	sprintf(rsp, log_page, HFEASY_VERSION_MAJOR, HFEASY_VERSION_MINOR,
-					HFEASY_VERSION_MAJOR, HFEASY_VERSION_MINOR,
-					log_buf);
+	snprintf(rsp, HTTPD_MAX_PAGE_SIZE, log_page, hfeasy_web_header,
+	         log_buf, hfeasy_web_footer);
 }
 
 
@@ -1008,6 +1043,10 @@ static void USER_FUNC config_load(uint8_t reset)
 
 void USER_FUNC config_init(void)
 {
+	snprintf(standard_web_footer, sizeof(standard_web_footer),
+	         "</main><footer><hr><small>(build: %s)</small></footer></body></html>",
+	         BUILD_TIMESTAMP);
+
 	config_load(0);
 	
 	state.reset_reason = hfsys_get_reset_reason();
@@ -1026,4 +1065,5 @@ void USER_FUNC config_init(void)
 	httpd_add_page("/log", httpd_page_log, NULL);
 	httpd_add_page("/save", httpd_page_save, NULL);
 	httpd_add_page("/at", httpd_page_at, NULL);
+	httpd_add_page("/uart", httpd_page_uart, NULL);
 }

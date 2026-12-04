@@ -23,6 +23,7 @@
 #include "i2c.h"
 #include "dimmer.h"
 #include "network.h"
+#include "uart.h"
 
 
 #define HFEASY_VERSION_MAJOR	1

@@ -86,9 +86,8 @@ static void USER_FUNC time2sec(time_t *seconds, int *time)
 
 
 static const char *ntp_config_page =
-	"<!DOCTYPE html><html><head><title>HFeasy v%d.%d</title><link rel=\"stylesheet\" href=\"/styles.css\"></head><body onload=\"check()\">"\
-	"<h1>NTP client</h1><hr>"\
-	"<a href=\"/\">Go back</a>"\
+	"%s"\
+	"<h2>NTP client</h2>"\
 	"<form action=\"ntp\" method=\"GET\">"\
 	"<table><tr><th colspan=\"2\">Time settings"\
 	"<tr><td>System time<td>%s"\
@@ -106,8 +105,9 @@ static const char *ntp_config_page =
 	"document.getElementById(\"iip\").disabled = true;"\
 	"document.getElementById(\"isync\").disabled = true;"\
 	"}}"\
+	"check();"\
 	"</script>"\
-	"</body></html>";
+	"%s";
 
 static void USER_FUNC httpd_page_ntp(char *url, char *rsp)
 {
@@ -221,8 +221,8 @@ static void USER_FUNC httpd_page_ntp(char *url, char *rsp)
 	/* apply tz offset */
 	now += state->cfg.tz*60*60;
 	
-	snprintf(rsp, 1000, ntp_config_page, HFEASY_VERSION_MAJOR, HFEASY_VERSION_MINOR,
-	ctime(&now), tz_s, en ? "checked" : "", ntpip, ntpsync);
+	snprintf(rsp, HTTPD_MAX_PAGE_SIZE, ntp_config_page, hfeasy_web_header,
+	ctime(&now), tz_s, en ? "checked" : "", ntpip, ntpsync, hfeasy_web_footer);
 }	
 
 static time_t parse_crontab(void)
@@ -298,9 +298,8 @@ static time_t parse_crontab(void)
 }
 
 static const char *timer_page =
-	"<!DOCTYPE html><html><head><title>HFeasy v%d.%d</title><link rel=\"stylesheet\" href=\"/styles.css\"></head><body>"\
-	"<h1>Timers</h1><hr>"\
-	"<a href=\"/\">Go back</a>"\
+	"%s"\
+	"<h2>Timers</h2>"\
 	"<br><h2>Countdown timer</h2><br>"\
 	"<form action=\"timer\" method=\"GET\">"\
 	"Turn OFF (0 to disable): <input type=\"text\" name=\"cd02\" value=\"%d\" maxlength=\"4\" size=\"4\">h"\
@@ -322,8 +321,8 @@ static const char *timer_page =
 	"0 0 20 * * * :on -- turn on everyday at 20h00<br>"
 	"0 30 7 * * 1-5 :on -- turn off from Mon to Fri at 7h30<br>"
 	"* */5 * * * * :tog -- toggle every 5 minutes<br>"
-	"0 0 19 * * * :on,40 -- turn on dimmer with 40 brightness at 19h00</p>"
-	"</body></html>";
+	"0 0 19 * * * :on,40 -- turn on dimmer with 40 brightness at 19h00</p>"\
+	"%s";
 
 
 static void USER_FUNC httpd_page_timer(char *url, char *rsp)
@@ -399,8 +398,9 @@ static void USER_FUNC httpd_page_timer(char *url, char *rsp)
 	strcpy(now_s, ctime(&now));
 	strcpy(next_s, ctime(&next));
 	
-	snprintf(rsp, HTTPD_MAX_PAGE_SIZE, timer_page, HFEASY_VERSION_MAJOR, HFEASY_VERSION_MINOR,
-			cd[0][2], cd[0][1], cd[0][0], cd[1][2], cd[1][1], cd[1][0], now_s, next_s, state->cfg.cron);
+	snprintf(rsp, HTTPD_MAX_PAGE_SIZE, timer_page, hfeasy_web_header,
+			cd[0][2], cd[0][1], cd[0][0], cd[1][2], cd[1][1], cd[1][0],
+			now_s, next_s, state->cfg.cron, hfeasy_web_footer);
 }	
 
 

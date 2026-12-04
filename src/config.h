@@ -121,6 +121,8 @@ void USER_FUNC config_init(void);
 void USER_FUNC config_save(void);
 void USER_FUNC reboot(void);
 
+extern const char BUILD_TIMESTAMP[];
+
 int at_cmd(char *cmd, char **words, int nrwords, int maxlen);
 
 struct hfeasy_state* USER_FUNC config_get_state(void);
