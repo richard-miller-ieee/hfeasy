@@ -34,6 +34,13 @@ void app_init(void)
 
 int USER_FUNC app_main(void)
 {
+	hfuart_handle_t uart1;
+	char boot_message[] = "\r\nBooting - build " __DATE__ " " __TIME__ "\r\n";
+	uart1 = hfuart_open(1);
+	hfuart_config(uart1, 921600, COMPARITY_NONE, COMBITS_8, COMSTOPBITS_1, COMUARTNFC);
+		hfuart_send(uart1, boot_message, sizeof(boot_message) - 1, 1000);
+
+	
 	hfdbg_set_level(0);
 	log_printf("sdk version(%s) build date %s %s",
 						hfsys_get_sdk_version(), __DATE__, __TIME__);
