@@ -229,7 +229,7 @@ static void USER_FUNC httpd_page_uart(char *url, char *rsp)
 		"<h2>UART</h2>"\
 		"<label for=\"uart1-data\">Text to send to UART1</label> "\
 		"<input id=\"uart1-data\" type=\"text\" maxlength=\"90\"> "\
-		"<button type=\"button\" onclick=\"sendToUart('uart1-data', '/uart_send', 'uart1-status', 'UART1')\">Send to UART1</button>"\
+		"<button type=\"button\" onclick=\"sendToUart('uart1-data', '/uart1_send', 'uart1-status', 'UART1')\">Send to UART1</button>"\
 		"<p id=\"uart1-status\" aria-live=\"polite\"></p>"\
 		"<label for=\"uart0-data\">Text to send to UART0</label> "\
 		"<input id=\"uart0-data\" type=\"text\" maxlength=\"90\"> "\
