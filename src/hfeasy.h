@@ -15,7 +15,6 @@
 #include "gpio.h"
 #include "httpd.h"
 #include "mqttcli.h"
-#include "buzzer.h"
 #include "timer.h"
 #include "config.h"
 #include "led.h"
@@ -33,7 +32,7 @@
 enum {
 	HFTIMER_ID_DEBOUNCE = 0,
 	HFTIMER_ID_RECOVERY,
-	HFTIMER_ID_BUZZER,
+	HFTIMER_ID_RESERVED,
 	HFTIMER_ID_RESET,
 	HFTIMER_ID_LED1,
 	HFTIMER_ID_LED2,

@@ -35,7 +35,7 @@ static char standard_web_footer[128];
 
 #if defined(__LPXX00__)
 
-/* led1, led2, relay, but_push, but_togg, but_up, but_dn, buzz, i2c_ck, i2c_dt, inverted_outputs */
+/* led1, led2, relay, but_push, but_togg, but_up, but_dn, reserved, i2c_ck, i2c_dt, inverted_outputs */
 const int gpio_default_config[DEVICE_END - 1][CONFIG_GPIO_CONFIG + 1]	= 
 {
 	/* wall socket module */
@@ -62,7 +62,7 @@ const int gpio_default_config[DEVICE_END - 1][CONFIG_GPIO_CONFIG + 1]	=
 
 #elif defined(__LPXX30__)
 
-/* led1, led2, relay, but_push, but_togg, but_up, but_dn, buzz, i2c_ck, i2c_dt, inverted_outputs */
+/* led1, led2, relay, but_push, but_togg, but_up, but_dn, reserved, i2c_ck, i2c_dt, inverted_outputs */
 const int gpio_default_config[DEVICE_END - 1][CONFIG_GPIO_CONFIG + 1]	= 
 {
 	/* plug */
@@ -320,7 +320,6 @@ static void USER_FUNC httpd_page_config(char *url, char *rsp)
 		relay_deinit();
 		led_deinit();
 		dimmer_deinit();
-		buzzer_deinit();
 		gpio_deinit();
 #endif
 
@@ -334,7 +333,6 @@ static void USER_FUNC httpd_page_config(char *url, char *rsp)
 		relay_init();
 		led_init();
 		dimmer_init();
-		buzzer_init();
 #endif
 
 	}
@@ -511,7 +509,6 @@ static const char *config_page_gpio =
 	"<TR><TD>Button (toggle)<TD><input %s type=\"text\" name=\"f4\" value=\"%d\">"\
 	"<TR><TD>Button Up<TD><input %s type=\"text\" name=\"f5\" value=\"%d\">"\
 	"<TR><TD>Button Down<TD><input %s type=\"text\" name=\"f6\" value=\"%d\">"\
-	"<TR><TD>Buzzer<TD><input %s type=\"text\" name=\"f7\" value=\"%d\">"\
 	"<TR><TD>Dimmer I2C CLK<TD><input %s type=\"text\" name=\"f8\" value=\"%d\">"\
 	"<TR><TD>Dimmer I2C DTA<TD><input %s type=\"text\" name=\"f9\" value=\"%d\">"\
 	"</table><input %s type=\"submit\" value=\"Apply\"></form>"\
@@ -536,13 +533,14 @@ static void USER_FUNC httpd_page_config_gpio(char *url, char *rsp)
 			relay_deinit();
 			led_deinit();
 			dimmer_deinit();
-			buzzer_deinit();
 			gpio_deinit();
 #endif
 			
 			state.cfg.gpio_config[CONFIG_GPIO_MODULE] = atoi(tmp);
 		
 			for (i = 0; i < CONFIG_GPIO_MODULE; i++) {
+				if (i == CONFIG_GPIO_RESERVED)
+					continue;
 				sprintf(f, "f%d", i);
 				ret = httpd_arg_find(url, f, tmp);
 				if (ret > 0)
@@ -574,7 +572,6 @@ static void USER_FUNC httpd_page_config_gpio(char *url, char *rsp)
 			relay_init();
 			led_init();
 			dimmer_init();
-			buzzer_deinit();
 #endif
 
 		}
@@ -631,7 +628,6 @@ static void USER_FUNC httpd_page_config_gpio(char *url, char *rsp)
 		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled", state.cfg.gpio_config[4],
 		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled", state.cfg.gpio_config[5],
 		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled", state.cfg.gpio_config[6],
-		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled", state.cfg.gpio_config[7],
 		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled", state.cfg.gpio_config[8],
 		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled", state.cfg.gpio_config[9],
 		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled",

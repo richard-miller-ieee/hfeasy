@@ -95,7 +95,6 @@ struct hfeasy_state {
 #define FUNC_BTN_TOG   0x0008
 #define FUNC_BTN_UP    0x0010
 #define FUNC_BTN_DN    0x0020
-#define FUNC_BUZZER    0x0040
 #define FUNC_I2C       0x0080
 #define FUNC_LED1      0x0100
 #define FUNC_LED2      0x0200

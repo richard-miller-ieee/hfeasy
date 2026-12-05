@@ -282,11 +282,6 @@
               <FilePath>..\src\app_main.c</FilePath>
             </File>
             <File>
-              <FileName>buzzer.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\src\buzzer.c</FilePath>
-            </File>
-            <File>
               <FileName>config.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\src\config.c</FilePath>

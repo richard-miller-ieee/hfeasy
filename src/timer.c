@@ -496,11 +496,6 @@ static void USER_FUNC timer_thread(void *opaque)
 						}
 					}
 					
-					/* buzzer actions */
-					if (state->func_state & FUNC_BUZZER) {
-						/* TODO... */
-					}
-					
 					tmr->flags |= TIMER_ACTIVE;
 				}
 			} else if (tmr->flags & TIMER_ACTIVE) {

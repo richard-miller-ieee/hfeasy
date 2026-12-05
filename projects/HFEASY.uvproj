@@ -457,11 +457,6 @@
               <FilePath>..\src\gpio.c</FilePath>
             </File>
             <File>
-              <FileName>buzzer.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\src\buzzer.c</FilePath>
-            </File>
-            <File>
               <FileName>timer.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\src\timer.c</FilePath>

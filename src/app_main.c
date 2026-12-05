@@ -43,7 +43,6 @@ int USER_FUNC app_main(void)
 	led_init();
 	relay_init();
 	dimmer_init();
-	buzzer_init();
 	timer_init();
 	httpd_init();
 	mqttcli_init();

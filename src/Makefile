@@ -6,7 +6,7 @@ USERAPP_SRC = \
 app_main.c \
 uart.c \
 config.c gpio.c   i2c.c  mqttcli.c  network.c  \
-buzzer.c    dimmer.c  httpd.c  led.c  mqttlib.c  relay.c    timer.c
+dimmer.c  httpd.c  led.c  mqttlib.c  relay.c    timer.c
 
 APPCFLAGS = -DSUPPORT_UART_THROUGH -D__LPXX30__
 

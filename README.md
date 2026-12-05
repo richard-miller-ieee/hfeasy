@@ -77,7 +77,7 @@ After flashing hfeasy, open web page:
   * Changes:
     * Added MQTT authentication
     * Added recovery mode for both devices: press the switch 6 times withing 2 sec and the device enters AP mode and resets config
-    * Added buzzer driver (for on/off module only). Right now just for fun, try: http://\<ip\>/state?tone=3 (dont go > 21)
+    * Added buzzer driver for the on/off module; buzzer support has since been removed from this firmware.
 * haeasy 0v1
   * Initial release
 

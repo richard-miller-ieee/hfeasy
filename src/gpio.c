@@ -169,7 +169,7 @@ int hf_gpio_fid_to_pid_map_table[HFM_MAX_FUNC_CODE]=
 	HFM_NOPIN,		/* toggle button */
 	HFM_NOPIN,		/* button up */
 	HFM_NOPIN,		/* button dw */
-	HFM_NOPIN,		/* buzzer */
+	HFM_NOPIN,		/* reserved GPIO config slot */
 	HFM_NOPIN,		/* i2c ck */
 	HFM_NOPIN,		/* i2c dt */
 };
@@ -268,7 +268,7 @@ int hf_gpio_fid_to_pid_map_table[HFM_MAX_FUNC_CODE]=
 	HFM_NOPIN,		/* toggle button */
 	HFM_NOPIN,		/* button up */
 	HFM_NOPIN,		/* button dw */
-	HFM_NOPIN,		/* buzzer */
+	HFM_NOPIN,		/* reserved GPIO config slot */
 	HFM_NOPIN,		/* i2c ck */
 	HFM_NOPIN,		/* i2c dt */
 };
@@ -303,14 +303,6 @@ static void USER_FUNC switch_state_page(char *url, char *rsp)
 	char val[20];
 	int ret;
 	int dimmer_val = 0;
-
-	if (state->func_state & FUNC_BUZZER) {
-		ret = httpd_arg_find(url, "tone", val);
-		if (ret == 1) {
-			buzzer_play(atoi(val));
-			u_printf("playing tone %d\r\n", atoi(val));
-		}
-	}
 	
 	if (state->func_state & FUNC_DIMMER) {
 		ret = httpd_arg_find(url, "sw", val);
