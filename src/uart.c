@@ -57,26 +57,37 @@ static int uart_decode_request(char *url, char *data, uint32_t *bytes)
 	return 1;
 }
 
-static void USER_FUNC httpd_page_uart_send(char *url, char *rsp)
+static void USER_FUNC httpd_page_uart_send_to(int uart_id, char *url, char *rsp)
 {
 	char data[UART_HTTP_MAX_BYTES];
+	const char *uart_name = uart_id == 0 ? "UART0" : "UART1";
 	uint32_t bytes;
 	int sent;
 
 	if (!uart_decode_request(url, data, &bytes)) {
-		snprintf(rsp, HTTPD_MAX_PAGE_SIZE, "Invalid UART1 payload.");
+		snprintf(rsp, HTTPD_MAX_PAGE_SIZE, "Invalid %s payload.", uart_name);
 		return;
 	}
 
-	sent = uart_send_data(data, bytes);
+	sent = uart_send_data(uart_id, data, bytes);
 	if (sent != (int)bytes) {
-		snprintf(rsp, HTTPD_MAX_PAGE_SIZE, "UART1 send failed (%d of %u bytes).",
-		         sent, (unsigned int)bytes);
+		snprintf(rsp, HTTPD_MAX_PAGE_SIZE, "%s send failed (%d of %u bytes).",
+		         uart_name, sent, (unsigned int)bytes);
 		return;
 	}
 
-	snprintf(rsp, HTTPD_MAX_PAGE_SIZE, "Sent %u bytes to UART1.",
-	         (unsigned int)bytes);
+	snprintf(rsp, HTTPD_MAX_PAGE_SIZE, "Sent %u bytes to %s.",
+	         (unsigned int)bytes, uart_name);
+}
+
+static void USER_FUNC httpd_page_uart1_send(char *url, char *rsp)
+{
+	httpd_page_uart_send_to(1, url, rsp);
+}
+
+static void USER_FUNC httpd_page_uart0_send(char *url, char *rsp)
+{
+	httpd_page_uart_send_to(0, url, rsp);
 }
 
 void USER_FUNC uart_init(void)
@@ -97,16 +108,22 @@ void USER_FUNC uart_init(void)
 		log_printf("uart: failed to configure UART0");
 	}
 
-	if (httpd_add_page("/uart_send", httpd_page_uart_send, "plain") != 0)
+	if (httpd_add_page("/uart_send", httpd_page_uart1_send, "plain") != 0)
 		log_printf("uart: failed to register UART1 send callback");
+	if (httpd_add_page("/uart0_send", httpd_page_uart0_send, "plain") != 0)
+		log_printf("uart: failed to register UART0 send callback");
 }
 
-int USER_FUNC uart_send_data(char *data, uint32_t bytes)
+int USER_FUNC uart_send_data(int uart_id, char *data, uint32_t bytes)
 {
-	if (uart1 == NULL)
+	hfuart_handle_t uart = uart_id == 0 ? uart0 : uart1;
+
+	if (uart_id != 0 && uart_id != 1)
+		return -1;
+	if (uart == NULL)
 		return -1;
 
-	return hfuart_send(uart1, data, bytes, 1000);
+	return hfuart_send(uart, data, bytes, 1000);
 }
 
 void USER_FUNC uart_send_boot_message(void)

@@ -451,6 +451,9 @@ static void hf_http_server(void)
 
 static const char *css_page = "* {font-family:sans-serif; font-size:12pt;}\r\n"\
   "h1 {font-size:16pt; color:black;}\r\n"\
+  "header {background-color:#0077dd; color:#ffffff; padding:1px 12px;}\r\n"\
+  "header h1 {color:#ffffff;}\r\n"\
+  "header a, header a:visited, header a:hover, header a:active {color:#ffffff; text-decoration:none;}\r\n"\
   "h6 {font-size:10pt; color:black; text-align:center;}\r\n"\
   ".button-menu {background-color:#ffffff; color:blue; margin: 10px; text-decoration:none}\r\n"\
   ".button-link {padding:5px 15px; background-color:#0077dd; color:#fff; border:solid 1px #fff; text-decoration:none}\r\n"\

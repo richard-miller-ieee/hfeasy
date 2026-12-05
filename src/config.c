@@ -184,7 +184,7 @@ static void USER_FUNC httpd_page_firmware(char *url, char *rsp)
 const char *hfeasy_web_header =
 	"<!DOCTYPE html><html><head><title>HFeasy</title>"\
 	"<link rel='stylesheet' href='/styles.css'></head><body>"\
-	"<header><h1>HFeasy</h1></header>"\
+	"<header><h1><a href=\"/\">HFeasy</a></h1></header>"\
 	"<hr><main>";
 
 const char *hfeasy_web_footer = standard_web_footer;
@@ -227,24 +227,28 @@ static void USER_FUNC httpd_page_uart(char *url, char *rsp)
 {
 	static const char *uart_page =
 		"<h2>UART</h2>"\
-		"<label for=\"uart-data\">Text to send</label> "\
-		"<input id=\"uart-data\" type=\"text\" maxlength=\"90\"> "\
-		"<button type=\"button\" onclick=\"sendToUart1()\">Send to UART1</button>"\
-		"<p id=\"uart-status\" aria-live=\"polite\"></p>"\
+		"<label for=\"uart1-data\">Text to send to UART1</label> "\
+		"<input id=\"uart1-data\" type=\"text\" maxlength=\"90\"> "\
+		"<button type=\"button\" onclick=\"sendToUart('uart1-data', '/uart_send', 'uart1-status', 'UART1')\">Send to UART1</button>"\
+		"<p id=\"uart1-status\" aria-live=\"polite\"></p>"\
+		"<label for=\"uart0-data\">Text to send to UART0</label> "\
+		"<input id=\"uart0-data\" type=\"text\" maxlength=\"90\"> "\
+		"<button type=\"button\" onclick=\"sendToUart('uart0-data', '/uart0_send', 'uart0-status', 'UART0')\">Send to UART0</button>"\
+		"<p id=\"uart0-status\" aria-live=\"polite\"></p>"\
 		"<script>"\
-		"function sendToUart1() {"\
-		"var bytes = new TextEncoder().encode(document.getElementById('uart-data').value);"\
-		"var status = document.getElementById('uart-status');"\
+		"function sendToUart(inputId, endpoint, statusId, uartName) {"\
+		"var bytes = new TextEncoder().encode(document.getElementById(inputId).value);"\
+		"var status = document.getElementById(statusId);"\
 		"if (bytes.length === 0) { status.textContent = 'Enter text to send.'; return; }"\
 		"if (bytes.length > 90) { status.textContent = 'Maximum 90 UTF-8 bytes.'; return; }"\
 		"var hex = '';"\
 		"for (var i = 0; i < bytes.length; i++) {"\
 		"hex += ('0' + bytes[i].toString(16)).slice(-2);"\
 		"}"\
-		"fetch('/uart_send?hex=' + hex)"\
+		"fetch(endpoint + '?hex=' + hex)"\
 		".then(function(response) { return response.text(); })"\
 		".then(function(result) { status.textContent = result; })"\
-		".catch(function() { status.textContent = 'UART1 request failed.'; });"\
+		".catch(function() { status.textContent = uartName + ' request failed.'; });"\
 		"}"\
 		"</script>";
 

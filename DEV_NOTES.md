@@ -25,6 +25,14 @@ Wi-Fi-to-serial passthrough work.
 - Latest WSL build completed and generated both firmware images. A full rebuild
   may report the existing unused `now_s` warning in `src/timer.c`.
 
+## Development network setup
+
+- The device is configured as a Wi-Fi client connecting to `abuklea`, with a
+  static IP address of `192.168.0.120`. This is intended to streamline the
+  development and firmware upload cycle.
+- Use this address to reach the device on the development network. Ensure the
+  address is available and the development computer is on the same network.
+
 ## UART findings
 
 - The SDK documents `hfuart_open(0)` as the data UART and
@@ -60,9 +68,13 @@ Wi-Fi-to-serial passthrough work.
   UTF-8 text (up to 90 bytes) to `/uart_send`; the callback sends the exact
   bytes through UART1 and displays the send result. It does not append a
   newline.
+- The same page now has a separate text input and **Send to UART0** button.
+  It sends the entered UTF-8 bytes (up to 90 bytes) through `/uart0_send`,
+  using UART0 at 9600 baud, with the result shown on the page. Neither UART
+  send action appends a newline.
 - The UART page and shared footer build successfully, but the latest firmware
-  has not yet been flashed and these UI/UART behaviors have not been verified
-  on hardware.
+  has not yet been flashed; UART0 web sending and the other latest UI/UART
+  behavior have not been verified on hardware.
 - This confirms debug UART output only. The eventual serial passthrough should
   use the data UART (UART0), not the debug UART (UART1). No Wi-Fi-to-serial or
   Modbus TCP-to-RTU passthrough implementation is present yet.
@@ -73,7 +85,8 @@ Wi-Fi-to-serial passthrough work.
    - Flash `projects/build_lpxx30/HFEASY_UPGRADE.bin`.
    - Check the UART1 boot line with a 921600-baud monitor and the UART0/CN1 line
      with a 9600-baud monitor.
-   - Open `/uart`, send a short test string, and confirm it appears on UART1.
+   - Open `/uart`, send a short test string to each port, and confirm it
+     appears on the corresponding UART.
 2. **Visible boot notification**
    - Add a short triple LED flash when the application starts, using the
      existing LED helpers/patterns if practical.
