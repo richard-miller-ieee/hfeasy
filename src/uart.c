@@ -164,16 +164,3 @@ int USER_FUNC uart_send_data(int uart_id, char *data, uint32_t bytes)
 
 	return hfuart_send(uart, data, bytes, 1000);
 }
-
-void USER_FUNC uart_send_boot_message(void)
-{
-	char uart1_message[64];
-	char uart0_message[96];
-
-	snprintf(uart1_message, sizeof(uart1_message), "\r\nBuild: %s\r\n", BUILD_TIMESTAMP);
-	hfuart_send(uart1, uart1_message, strlen(uart1_message), 1000);
-
-	snprintf(uart0_message, sizeof(uart0_message),
-	         "\r\nUART0 CN1 test - build %s\r\n", BUILD_TIMESTAMP);
-	hfuart_send(uart0, uart0_message, strlen(uart0_message), 1000);
-}

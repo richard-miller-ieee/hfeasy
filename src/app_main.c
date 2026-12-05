@@ -34,7 +34,7 @@ void app_init(void)
 
 int USER_FUNC app_main(void)
 {
-	hfdbg_set_level(DEBUG_LEVEL_USER);
+	hfdbg_set_level(DEBUG_LEVEL_NON);
 
 	
 	config_init();
@@ -50,7 +50,6 @@ int USER_FUNC app_main(void)
 	uart_init();
 
 	log_printf("sdk version(%s) build timestamp %s", hfsys_get_sdk_version(), BUILD_TIMESTAMP);
-	uart_send_boot_message();
 
 	return 1;
 }

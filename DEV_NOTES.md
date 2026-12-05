@@ -65,8 +65,8 @@ Wi-Fi-to-serial passthrough work.
   immediately and then every five seconds. The UART0 heartbeat is diagnostic
   traffic and must be removed before connecting a live Modbus RTU device.
 - `src/app_main.c` calls `uart_init()` after the other module initializers,
-  then calls `uart_send_boot_message()` when initialization is complete. The
-  boot messages use `BUILD_TIMESTAMP`.
+  then logs the SDK version and build timestamp. The heartbeat thread replaces
+  the former UART boot messages.
 - The `/uart` page has a text input and a **Send to UART1** button. It submits
   UTF-8 text (up to 90 bytes) to `/uart_send`; the callback sends the exact
   bytes through UART1 and displays the send result. It does not append a
