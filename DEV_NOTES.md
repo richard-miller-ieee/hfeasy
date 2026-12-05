@@ -60,10 +60,13 @@ Wi-Fi-to-serial passthrough work.
 
 - `src/uart.c` provides `uart_init()`, which opens/configures UART1 (debug) at
   921600 8N1 and UART0 (CN1/data) at 9600 8N1. UART open/configuration failures
-  are logged.
-- `src/app_main.c` calls `uart_init()` before the other initializers, then
-  calls `uart_send_boot_message()` after all initializers. The messages use
-  `BUILD_TIMESTAMP`.
+  are logged. After either port is configured, it starts a low-priority thread
+  that sends a distinct CRLF-terminated heartbeat on each configured UART
+  immediately and then every five seconds. The UART0 heartbeat is diagnostic
+  traffic and must be removed before connecting a live Modbus RTU device.
+- `src/app_main.c` calls `uart_init()` after the other module initializers,
+  then calls `uart_send_boot_message()` when initialization is complete. The
+  boot messages use `BUILD_TIMESTAMP`.
 - The `/uart` page has a text input and a **Send to UART1** button. It submits
   UTF-8 text (up to 90 bytes) to `/uart_send`; the callback sends the exact
   bytes through UART1 and displays the send result. It does not append a
@@ -72,9 +75,8 @@ Wi-Fi-to-serial passthrough work.
   It sends the entered UTF-8 bytes (up to 90 bytes) through `/uart0_send`,
   using UART0 at 9600 baud, with the result shown on the page. Neither UART
   send action appends a newline.
-- The UART page and shared footer build successfully, but the latest firmware
-  has not yet been flashed; UART0 web sending and the other latest UI/UART
-  behavior have not been verified on hardware.
+- The OTA flashing path has been tested. UART0 web sending and the heartbeat
+  outputs still need hardware verification.
 - This confirms debug UART output only. The eventual serial passthrough should
   use the data UART (UART0), not the debug UART (UART1). No Wi-Fi-to-serial or
   Modbus TCP-to-RTU passthrough implementation is present yet.
@@ -91,10 +93,11 @@ Wi-Fi-to-serial passthrough work.
    - Add a short triple LED flash when the application starts, using the
      existing LED helpers/patterns if practical.
    - Confirm it occurs after both power-on and a software/button reset.
-3. **Serial heartbeat**
-   - Add a periodic test message on the selected UART to show that the
-     application remains active.
-   - Keep the heartbeat on UART1 until data-UART passthrough work begins.
+3. **Serial heartbeat verification**
+   - Confirm each configured UART receives its heartbeat line every five
+     seconds.
+   - Remove the diagnostic UART0 heartbeat before connecting a live Modbus RTU
+     device.
 4. **TCP-to-RTU passthrough**
    - Begin the Wi-Fi/TCP-to-UART0 path for the intended Modbus TCP-to-RTU
      gateway.

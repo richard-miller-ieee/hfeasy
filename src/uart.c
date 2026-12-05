@@ -1,9 +1,12 @@
 #include "hfeasy.h"
 
 #define UART_HTTP_MAX_BYTES 90
+#define UART_HEARTBEAT_PERIOD_MS 5000
 
 static hfuart_handle_t uart1;
 static hfuart_handle_t uart0;
+static int uart1_ready;
+static int uart0_ready;
 
 static int uart_hex_value(char c)
 {
@@ -90,14 +93,43 @@ static void USER_FUNC httpd_page_uart0_send(char *url, char *rsp)
 	httpd_page_uart_send_to(0, url, rsp);
 }
 
+static void USER_FUNC uart_heartbeat_thread(void *opaque)
+{
+	static char uart1_heartbeat[] = "UART1 heartbeat\r\n";
+	static char uart0_heartbeat[] = "UART0 heartbeat\r\n";
+	int sent;
+
+	(void)opaque;
+	while (1) {
+		if (uart1_ready) {
+			sent = hfuart_send(uart1, uart1_heartbeat,
+			                   sizeof(uart1_heartbeat) - 1, 1000);
+			if (sent != (int)(sizeof(uart1_heartbeat) - 1))
+				log_printf("uart: UART1 heartbeat send failed (%d bytes)", sent);
+		}
+		if (uart0_ready) {
+			sent = hfuart_send(uart0, uart0_heartbeat,
+			                   sizeof(uart0_heartbeat) - 1, 1000);
+			if (sent != (int)(sizeof(uart0_heartbeat) - 1))
+				log_printf("uart: UART0 heartbeat send failed (%d bytes)", sent);
+		}
+		msleep(UART_HEARTBEAT_PERIOD_MS);
+	}
+}
+
 void USER_FUNC uart_init(void)
 {
+	uart1_ready = 0;
+	uart0_ready = 0;
+
 	uart1 = hfuart_open(1);
 	if (uart1 == NULL) {
 		log_printf("uart: failed to open UART1");
 	} else if (hfuart_config(uart1, 921600, COMPARITY_NONE, COMBITS_8,
 	                         COMSTOPBITS_1, COMUARTNFC) != HF_SUCCESS) {
 		log_printf("uart: failed to configure UART1");
+	} else {
+		uart1_ready = 1;
 	}
 
 	uart0 = hfuart_open(0);
@@ -106,12 +138,19 @@ void USER_FUNC uart_init(void)
 	} else if (hfuart_config(uart0, 9600, COMPARITY_NONE, COMBITS_8,
 	                         COMSTOPBITS_1, COMUARTNFC) != HF_SUCCESS) {
 		log_printf("uart: failed to configure UART0");
+	} else {
+		uart0_ready = 1;
 	}
 
 	if (httpd_add_page("/uart_send", httpd_page_uart1_send, "plain") != 0)
 		log_printf("uart: failed to register UART1 send callback");
 	if (httpd_add_page("/uart0_send", httpd_page_uart0_send, "plain") != 0)
 		log_printf("uart: failed to register UART0 send callback");
+	if ((uart1_ready || uart0_ready) &&
+	    hfthread_create((PHFTHREAD_START_ROUTINE)uart_heartbeat_thread,
+	                    "uart_heartbeat", 256, NULL, HFTHREAD_PRIORITIES_LOW,
+	                    NULL, NULL) != HF_SUCCESS)
+		log_printf("uart: failed to create heartbeat thread");
 }
 
 int USER_FUNC uart_send_data(int uart_id, char *data, uint32_t bytes)
