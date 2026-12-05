@@ -44,7 +44,7 @@ struct hfeasy_config {
 	/* module */
 	char      friendly_name[50];
 	char      httpd_settings;
-	uint8_t   led[2];
+	uint8_t   reserved_output_config[2];
 
 	/* gpio */
 	int       device;
@@ -70,8 +70,6 @@ struct hfeasy_state {
 	uint8_t	relay_state;
 	uint8_t relay_modifier;
 
-	uint8_t dimmer_level;
-	
 	char mac_addr[6];
 	char mac_addr_s[6*2+1];
 	
@@ -89,15 +87,9 @@ struct hfeasy_state {
 #define HTTPD_AUTH  0x01
 #define HTTPD_CORS  0x02
 
-#define FUNC_DIMMER    0x0001
 #define FUNC_RELAY     0x0002
 #define FUNC_BTN_PUSH  0x0004
 #define FUNC_BTN_TOG   0x0008
-#define FUNC_BTN_UP    0x0010
-#define FUNC_BTN_DN    0x0020
-#define FUNC_I2C       0x0080
-#define FUNC_LED1      0x0100
-#define FUNC_LED2      0x0200
 
 
 enum {
@@ -105,7 +97,7 @@ enum {
 #if defined(__LPXX00__)
 	DEVICE_MODULE,
 	DEVICE_PLUG,
-	DEVICE_USDIMMER,
+	DEVICE_RESERVED,
 	DEVICE_USWALLSW,
 	DEVICE_GHOMA,
 	DEVICE_WIWOS20,

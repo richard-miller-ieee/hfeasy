@@ -35,38 +35,38 @@ static char standard_web_footer[128];
 
 #if defined(__LPXX00__)
 
-/* led1, led2, relay, but_push, but_togg, but_up, but_dn, reserved, i2c_ck, i2c_dt, inverted_outputs */
+/* reserved outputs 0-1, relay, push/toggle buttons, reserved GPIO slots 5-9, module type, flags */
 const int gpio_default_config[DEVICE_END - 1][CONFIG_GPIO_CONFIG + 1]	= 
 {
 	/* wall socket module */
-	{	0, 0, 10, 0, 8, 0, 0, 9, 0, 0, HFM_TYPE_LPT100F, 0},
+	{	0, 0, 10, 0, 8, 0, 0, 0, 0, 0, HFM_TYPE_LPT100F, 0},
 	
 	/* plug */
-	{	43, 0, 44, 30, 0, 0, 0, 0, 0, 0, HFM_TYPE_LPB100, GPIO_INV_LED1},
+	{	0, 0, 44, 30, 0, 0, 0, 0, 0, 0, HFM_TYPE_LPB100, 0},
 	
-	/* us dimmer */
-	{	6, 0, 0, 10, 0, 8, 9, 0, 4, 7, HFM_TYPE_LPT100F, GPIO_INV_LED1},
+	/* reserved device slot */
+	{	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, HFM_TYPE_LPT100F, 0},
 	
 	/* us wall switch */
-	{	10, 0, 8, 9, 0, 0, 0, 0, 0, 0, HFM_TYPE_LPT100F, GPIO_INV_LED1},
+	{	0, 0, 8, 9, 0, 0, 0, 0, 0, 0, HFM_TYPE_LPT100F, 0},
 	
 	/* obi g-homa */
-	{ 11, 0, 12, 18, 0, 0, 0, 0, 0, 0, HFM_TYPE_LPB100, 0 },
+	{ 0, 0, 12, 18, 0, 0, 0, 0, 0, 0, HFM_TYPE_LPB100, 0 },
 	
 	/* Orvibo S20 WiWo-S20-E2 */
-	{ 12, 11, 20, 45, 0, 0, 0, 0, 0, 0, HFM_TYPE_LPB100, GPIO_DUALLED2T},
+	{ 0, 0, 20, 45, 0, 0, 0, 0, 0, 0, HFM_TYPE_LPB100, 0},
 
 	/* (Lidl) Silvercrest SWS-A1 */
-	{ 44, 43, 11, 45, 0, 0, 0, 0, 0, 0, HFM_TYPE_LPB100, GPIO_INV_LED1 | GPIO_INV_LED2},
+	{ 0, 0, 11, 45, 0, 0, 0, 0, 0, 0, HFM_TYPE_LPB100, 0},
 };
 
 #elif defined(__LPXX30__)
 
-/* led1, led2, relay, but_push, but_togg, but_up, but_dn, reserved, i2c_ck, i2c_dt, inverted_outputs */
+/* reserved outputs 0-1, relay, push/toggle buttons, reserved GPIO slots 5-9, module type, flags */
 const int gpio_default_config[DEVICE_END - 1][CONFIG_GPIO_CONFIG + 1]	= 
 {
 	/* plug */
-	{	29, 0, 30, 28, 0, 0, 0, 0, 0, 0, HFM_TYPE_LPB130, GPIO_INV_LED1},
+	{	0, 0, 30, 28, 0, 0, 0, 0, 0, 0, HFM_TYPE_LPB130, 0},
 	
 };
 
@@ -204,7 +204,7 @@ static const char *main_page =
 	"</table>"
 
 	"<hr>"
-	"LED Control: "
+	"Relay Control: "
 	"<button onclick=\"fetch('/state?sw=255')\"> On</button>"
         "<button onclick=\"fetch('/state?sw=0')\"> Off</button>"
 
@@ -266,7 +266,6 @@ static const char *config_page =
 #if defined(__LPXX00__)
 	"<option %s value=1>module</option>"\
 	"<option %s value=2>plug</option>"\
-	"<option %s value=3>us_dimmer</option>"\
 	"<option %s value=4>us_wall_sw</option>"\
 	"<option %s value=5>g-homa</option>"
 	"<option %s value=6>wiwo-s20</option>"
@@ -279,27 +278,7 @@ static const char *config_page =
 	"<tr><td>Module name (id)<td><input type=\"text\" name=\"mn\" value=\"%s\">"\
 	"<tr><td>HTTP auth<td><input type=\"checkbox\" name=\"auth\" value=\"1\" %s>"\
 	"<tr><td>Enable CORS:*<td><input type=\"checkbox\" name=\"cors\" value=\"1\" %s>"\
-	"<tr><td>LED 1 function<td><select name=\"led1\">"\
-	"<option value=\"0\"%s>Off</option>"\
-	"<option value=\"1\"%s>MQTT</option>"\
-	"<option value=\"2\"%s>HTTP</option>"\
-	"<option value=\"3\"%s>MQTT+HTTP</option>"\
-	"<option value=\"4\"%s>Relay</option>"\
-	"<option value=\"5\"%s>MQTT topic</option>"\
-	"<option value=\"6\"%s>Find</option>"\
-	"<option value=\"7\"%s>Wifi</option>"\
-	"</select>"\
-	"<tr><td>LED 2 function<td><select name=\"led2\">"\
-	"<option value=\"0\"%s>Off</option>"\
-	"<option value=\"1\"%s>MQTT</option>"\
-	"<option value=\"2\"%s>HTTP</option>"\
-	"<option value=\"3\"%s>MQTT+HTTP</option>"\
-	"<option value=\"4\"%s>Relay</option>"\
-	"<option value=\"5\"%s>MQTT topic</option>"\
-	"<option value=\"6\"%s>Find</option>"\
-	"<option value=\"7\"%s>Wifi</option>"\
-	"</select>"\
-	"<tr><td>Power on state<td><input type=\"text\" name=\"pwron\" value=\"%d\"> (0=off, >0=on; dimmer: level=0~128)"\
+	"<tr><td>Power on state<td><input type=\"text\" name=\"pwron\" value=\"%d\"> (0=off, >0=on)"\
 	"</table><input type=\"submit\" value=\"Apply\"></form>"\
 	"<br>Note: After changing device and/or after setting custom gpio's, save to flash and reboot"\
 	"%s";
@@ -315,11 +294,13 @@ static void USER_FUNC httpd_page_config(char *url, char *rsp)
 		state.cfg.device = atoi(tmp);
 		if (state.cfg.device >= DEVICE_END)
 			state.cfg.device = DEVICE_CUSTOM;
+#if defined(__LPXX00__)
+		if (state.cfg.device == DEVICE_RESERVED)
+			state.cfg.device = DEVICE_CUSTOM;
+#endif
 	
 #ifdef __LPXX00__1
 		relay_deinit();
-		led_deinit();
-		dimmer_deinit();
 		gpio_deinit();
 #endif
 
@@ -331,8 +312,6 @@ static void USER_FUNC httpd_page_config(char *url, char *rsp)
 #ifdef __LPXX00__1
 		hfeasy_gpio_init();
 		relay_init();
-		led_init();
-		dimmer_init();
 #endif
 
 	}
@@ -357,20 +336,6 @@ static void USER_FUNC httpd_page_config(char *url, char *rsp)
 			strcpy(state.module_name, tmp);
 	}
 
-	ret = httpd_arg_find(url, "led1", tmp);
-	if (ret > 0) {
-		state.cfg.led[0] = atoi(tmp);
-		if (state.cfg.led[0] >= LED_CONFIG_END)
-			state.cfg.led[0] = 0;
-	}
-	
-	ret = httpd_arg_find(url, "led2", tmp);
-	if (ret > 0) {
-		state.cfg.led[1] = atoi(tmp);
-		if (state.cfg.led[1] >= LED_CONFIG_END)
-			state.cfg.led[1] = 0;
-	}
-	
 	ret = httpd_arg_find(url, "pwron", tmp);
 	if (ret > 0) {
 		state.cfg.pwron_state = atoi(tmp);
@@ -381,7 +346,6 @@ static void USER_FUNC httpd_page_config(char *url, char *rsp)
 		state.cfg.device == 1 ? "selected" : "",
 #ifdef __LPXX00__
 		state.cfg.device == 2 ? "selected" : "",
-		state.cfg.device == 3 ? "selected" : "",
 		state.cfg.device == 4 ? "selected" : "",
 		state.cfg.device == 5 ? "selected" : "",
 		state.cfg.device == 6 ? "selected" : "",
@@ -390,27 +354,9 @@ static void USER_FUNC httpd_page_config(char *url, char *rsp)
 		state.cfg.friendly_name, state.module_name,
 		state.cfg.httpd_settings & HTTPD_AUTH ? "checked" : "",
 		state.cfg.httpd_settings & HTTPD_CORS ? "checked" : "",
-		state.cfg.led[0] == 0 ? "selected" : "",
-		state.cfg.led[0] == 1 ? "selected" : "",
-		state.cfg.led[0] == 2 ? "selected" : "",
-		state.cfg.led[0] == 3 ? "selected" : "",
-		state.cfg.led[0] == 4 ? "selected" : "",
-		state.cfg.led[0] == 5 ? "selected" : "",
-		state.cfg.led[0] == 6 ? "selected" : "",
-		state.cfg.led[0] == 7 ? "selected" : "",
-		state.cfg.led[1] == 0 ? "selected" : "",
-		state.cfg.led[1] == 1 ? "selected" : "",
-		state.cfg.led[1] == 2 ? "selected" : "",
-		state.cfg.led[1] == 3 ? "selected" : "",
-		state.cfg.led[1] == 4 ? "selected" : "",
-		state.cfg.led[1] == 5 ? "selected" : "",
-		state.cfg.led[1] == 6 ? "selected" : "",
-		state.cfg.led[1] == 7 ? "selected" : "",
 		(int)state.cfg.pwron_state,
 		hfeasy_web_footer
 	);
-
-	leds_ctrl_if(LED_CONFIG_FIND, "n5f5n2f2n2f2n5f5n1f1r", "f"); /* "find" blink pattern */
 
 	//log_printf("page_size=%d\r\n", strlen(rsp));
 }
@@ -502,15 +448,9 @@ static const char *config_page_gpio =
 	"</table>"\
 	"<br>"\
 	"<table><tr><th>Function<th>Pin nr (0=disabled)"\
-	"<TR><TD>LED1<TD><input %s type=\"text\" name=\"f0\" value=\"%d\"> Active low:<input %s type=\"checkbox\" name=\"inv_led1\" value=\"1\" %s>"\
-	"<TR><TD>LED2<TD><input %s type=\"text\" name=\"f1\" value=\"%d\"> Active low:<input %s type=\"checkbox\" name=\"inv_led2\" value=\"1\" %s>"\
 	"<TR><TD>Relay<TD><input %s type=\"text\" name=\"f2\" value=\"%d\"> Active low:<input %s type=\"checkbox\" name=\"inv_relay\" value=\"1\" %s>"\
 	"<TR><TD>Button (push)<TD><input %s type=\"text\" name=\"f3\" value=\"%d\">"\
 	"<TR><TD>Button (toggle)<TD><input %s type=\"text\" name=\"f4\" value=\"%d\">"\
-	"<TR><TD>Button Up<TD><input %s type=\"text\" name=\"f5\" value=\"%d\">"\
-	"<TR><TD>Button Down<TD><input %s type=\"text\" name=\"f6\" value=\"%d\">"\
-	"<TR><TD>Dimmer I2C CLK<TD><input %s type=\"text\" name=\"f8\" value=\"%d\">"\
-	"<TR><TD>Dimmer I2C DTA<TD><input %s type=\"text\" name=\"f9\" value=\"%d\">"\
 	"</table><input %s type=\"submit\" value=\"Apply\"></form>"\
 	"<br><hr><form action=\"/config_gpio\" method=\"GET\"><table>"\
 	"<tr><td>Button debounce time (10ms to 1000ms)<TD><input type=\"text\" name=\"dt\" value=\"%u\">"\
@@ -531,15 +471,14 @@ static void USER_FUNC httpd_page_config_gpio(char *url, char *rsp)
 
 #ifdef __LPXX00__1
 			relay_deinit();
-			led_deinit();
-			dimmer_deinit();
 			gpio_deinit();
 #endif
 			
 			state.cfg.gpio_config[CONFIG_GPIO_MODULE] = atoi(tmp);
 		
 			for (i = 0; i < CONFIG_GPIO_MODULE; i++) {
-				if (i == CONFIG_GPIO_RESERVED)
+				if (i <= CONFIG_GPIO_RESERVED_OUTPUT_END ||
+						(i >= CONFIG_GPIO_RESERVED_START && i <= CONFIG_GPIO_RESERVED_END))
 					continue;
 				sprintf(f, "f%d", i);
 				ret = httpd_arg_find(url, f, tmp);
@@ -547,19 +486,6 @@ static void USER_FUNC httpd_page_config_gpio(char *url, char *rsp)
 					state.cfg.gpio_config[i] = atoi(tmp);
 			}
 
-			state.cfg.gpio_config[CONFIG_GPIO_CONFIG] &= ~GPIO_INV_LED1;
-			ret = httpd_arg_find(url, "inv_led1", tmp);
-			if (ret > 0) {
-				if (tmp[0] == '1')
-					state.cfg.gpio_config[CONFIG_GPIO_CONFIG] |= GPIO_INV_LED1;
-			}
-			state.cfg.gpio_config[CONFIG_GPIO_CONFIG] &= ~GPIO_INV_LED2;
-			ret = httpd_arg_find(url, "inv_led2", tmp);
-			if (ret > 0) {
-				if (tmp[0] == '1')
-					state.cfg.gpio_config[CONFIG_GPIO_CONFIG] |= GPIO_INV_LED2;
-			}
-			
 			state.cfg.gpio_config[CONFIG_GPIO_CONFIG] &= ~GPIO_INV_RELAY;
 			ret = httpd_arg_find(url, "inv_relay", tmp);
 			if (ret > 0) {
@@ -570,8 +496,6 @@ static void USER_FUNC httpd_page_config_gpio(char *url, char *rsp)
 #ifdef __LPXX00__1
 			hfeasy_gpio_init();
 			relay_init();
-			led_init();
-			dimmer_init();
 #endif
 
 		}
@@ -615,21 +539,11 @@ static void USER_FUNC httpd_page_config_gpio(char *url, char *rsp)
 		state.cfg.gpio_config[CONFIG_GPIO_MODULE] == HFM_TYPE_LPB130 ? "selected" : "",
 #endif
 		/* gpios*/
-		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled", state.cfg.gpio_config[0],
-		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled", state.cfg.gpio_config[CONFIG_GPIO_CONFIG] & GPIO_INV_LED1 ? "checked": "",
-		
-		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled", state.cfg.gpio_config[1],
-		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled", state.cfg.gpio_config[CONFIG_GPIO_CONFIG] & GPIO_INV_LED2 ? "checked": "",
-		
 		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled", state.cfg.gpio_config[2],
 		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled", state.cfg.gpio_config[CONFIG_GPIO_CONFIG] & GPIO_INV_RELAY ? "checked": "",
 		
 		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled", state.cfg.gpio_config[3],
 		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled", state.cfg.gpio_config[4],
-		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled", state.cfg.gpio_config[5],
-		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled", state.cfg.gpio_config[6],
-		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled", state.cfg.gpio_config[8],
-		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled", state.cfg.gpio_config[9],
 		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled",
 		state.cfg.debounce_time,
 		state.cfg.recovery_time,
@@ -688,7 +602,7 @@ static const char *status_page =
 	"%s";
 
 
-const char *relay_change_src[] = { "HTTP", "MQTT", "TIMER", "SWITCH", "SWUP", "SWDOWN", "POWER ON" };
+const char *relay_change_src[] = { "HTTP", "MQTT", "TIMER", "SWITCH" };
 
 static void USER_FUNC httpd_page_status(char *url, char *rsp)
 {
@@ -869,20 +783,17 @@ static int sys_event_callback(uint32_t event_id, void *param)
 	switch(event_id) {
 		case HFE_WIFI_STA_CONNECTED:
 			log_printf("wifi sta connected");
-			leds_ctrl_if(LED_CONFIG_WIFI, "n51f51r", NULL);
 		
 			/* check if static ip */
 			get_sta_settings(tmp);
 			if (strcmp(tmp, "static") == 0) {
 				state.has_ip = 1;
-				leds_ctrl_if(LED_CONFIG_WIFI, "n", NULL);
 			}		
 			break;
 			
 		case HFE_WIFI_STA_DISCONNECTED:
 			state.has_ip = 0;
 			log_printf("wifi sta disconnected!");
-			leds_ctrl_if(LED_CONFIG_WIFI, "n2f2r", NULL);
 			break;
 			
 		case HFE_DHCP_OK:
@@ -891,7 +802,6 @@ static int sys_event_callback(uint32_t event_id, void *param)
 				p_ip = (uint32_t*) param;
 				log_printf("network: dhcp ok got ip %s", inet_ntoa(*p_ip));
 				state.has_ip = 1;
-				leds_ctrl_if(LED_CONFIG_WIFI, "n", NULL);
 			}
 			break;
 		
@@ -1039,6 +949,10 @@ static void USER_FUNC config_load(uint8_t reset)
 		config_save();
 		reboot();
 	}
+#if defined(__LPXX00__)
+	if (state.cfg.device == DEVICE_RESERVED)
+		state.cfg.device = DEVICE_CUSTOM;
+#endif
 }
 
 void USER_FUNC config_init(void)

@@ -51,9 +51,6 @@ struct hfeasy_timer {
 #define TIMER_TOGGLE       0x4000
 #define TIMER_ACTIVE       0x8000
 
-#define TIMER_VALUE_MASK   0x00ff
-
-
 void USER_FUNC timer_init(void);
 
 #endif

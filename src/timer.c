@@ -273,11 +273,6 @@ static time_t parse_crontab(void)
 				tmr->flags = TIMER_DISABLED;
 
 				if (strstr(a, "on") != NULL) {
-					char *v = strchr(a,',');
-					if (v != NULL) {
-						*v++ = '\0';
-						tmr->flags |= atoi(v) & TIMER_VALUE_MASK;
-					}
 					tmr->flags |= TIMER_TURN_ON;
 				} else if (strstr(a, "off") != NULL) {
 					tmr->flags |= TIMER_TURN_OFF;
@@ -316,12 +311,11 @@ static const char *timer_page =
 	"<textarea rows=\"4\" cols=\"60\" name=\"cron\">%s</textarea>"\
 	"<br><input type=\"submit\" value=\"Apply\"></form>"\
 	"<br><p>Syntax: seconds minutes hours day month day_of_week :action<br>"\
-	"Supported actions: on off tog on,brightness<br>"\
+	"Supported actions: on off tog<br>"\
 	"Examples:<br>"\
 	"0 0 20 * * * :on -- turn on everyday at 20h00<br>"
 	"0 30 7 * * 1-5 :on -- turn off from Mon to Fri at 7h30<br>"
 	"* */5 * * * * :tog -- toggle every 5 minutes<br>"
-	"0 0 19 * * * :on,40 -- turn on dimmer with 40 brightness at 19h00</p>"\
 	"%s";
 
 
@@ -430,9 +424,6 @@ static void USER_FUNC timer_thread(void *opaque)
 						if (state->func_state & FUNC_RELAY)
 							relay_set((i == 0) ? RELAY_OFF : RELAY_ON, RELAY_SRC_TIMER);
 						
-						if (state->func_state & FUNC_DIMMER)
-							dimmer_set((i == 0) ? DIMMER_OFF : DIMMER_ON, RELAY_SRC_TIMER);
-						
 					}
 				} else {
 					/* wait to start */
@@ -479,21 +470,6 @@ static void USER_FUNC timer_thread(void *opaque)
 							relay_set(RELAY_OFF, RELAY_SRC_TIMER);
 						else if (tmr->flags & TIMER_TOGGLE)
 							relay_set(RELAY_TOGGLE, RELAY_SRC_TIMER);
-					}
-					
-					/* dimmer actions */
-					if (state->func_state & FUNC_DIMMER) {
-						uint8_t val = (uint8_t) tmr->flags & TIMER_VALUE_MASK;
-						if (tmr->flags & TIMER_TURN_ON) {
-							if (val)
-								relay_set(val, RELAY_SRC_TIMER);
-							else
-								relay_set(DIMMER_ON, RELAY_SRC_TIMER);
-						} else if (tmr->flags & TIMER_TURN_OFF) {
-								relay_set(DIMMER_OFF, RELAY_SRC_TIMER);
-						} else if (tmr->flags & TIMER_TOGGLE) {
-								relay_set(DIMMER_TOGGLE, RELAY_SRC_TIMER);
-						}
 					}
 					
 					tmr->flags |= TIMER_ACTIVE;

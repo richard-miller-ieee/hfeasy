@@ -38,13 +38,6 @@ const char *mqtt_discovery_switch = "{\"name\":\"%s\",\"obj_id\":\"%s\",\"unique
 		"\"pl_on\": \"%s\", \"pl_off\": \"%s\","\
 		"\"dev\": {\"name\":\"HFeasy\",\"sw\":\"v%d.%d\",\"mdl\":\"mod%d\",\"identifiers\":[\"%s\"],\"cu\":\"http://%s:8080/\"}}";
 
-const char *mqtt_discovery_dimmer = "{\"name\":\"%s\",\"obj_id\":\"%s\",\"unique_id\":\"%s\", "\
-		"\"cmd_t\":\"%s\",\"stat_t\":\"%s\","\
-		"\"bri_cmd_t\": \"%s\", \"bri_stat_t\": \"%s\", \"bri_scl\": \"%d\", "\
-		"\"avty_t\": \"%s\", \"pl_avail\": \"Online\", \"pl_not_avail\": \"Offline\", "\
-		"\"pl_on\": \"%s\", \"pl_off\":\"%s\","\
-		"\"dev\": {\"name\":\"HFeasy\",\"sw\":\"v%d.%d\",\"mdl\":\"mod%d\",\"identifiers\":[\"%s\"],\"cu\":\"http://%s:8080/\"}}";
-
 enum {
 	MQTTCLI_STATE_IDLE = 0,
 	MQTTCLI_STATE_INIT,
@@ -114,34 +107,10 @@ void publish_callback(void** unused, struct mqtt_response_publish *published)
 	msg[published->application_message_size] = '\0';
 	log_printf("mqtt_sub '%s': %s\n", topic_name, msg);
 	
-	/* dimmer is setup */
-	if (state->func_state & FUNC_DIMMER) {
-		mqttcli_get_topic(topic, "cmnd", "dimmer");
-		if (strcmp(topic_name, topic) == 0) {
-			leds_ctrl_if(LED_CONFIG_MQTT, "n1f", NULL); /* got data = 1 blink */
-
-			int lvl = atoi(msg);
-			dimmer_set(lvl, RELAY_SRC_MQTT);
-		}
-		mqttcli_get_topic(topic, "cmnd", "POWER");
-		if (strcmp(topic_name, topic) == 0) {
-			leds_ctrl_if(LED_CONFIG_MQTT, "n1f", NULL); /* got data = 1 blink */
-			
-			/* set dimmer on/off */
-			if (strcmp(cfg->mqtt_on_value, msg) == 0) {
-				dimmer_set(DIMMER_ON, RELAY_SRC_MQTT);
-			} else if (strcmp(cfg->mqtt_off_value, msg) == 0) {
-				dimmer_set(DIMMER_OFF, RELAY_SRC_MQTT);
-			}
-		}
-	}
-
 	/* relay is setup */
 	if (state->func_state & FUNC_RELAY) {
 		mqttcli_get_topic(topic, "cmnd", "POWER");
 		if (strcmp(topic_name, topic) == 0) {
-			leds_ctrl_if(LED_CONFIG_MQTT, "n1f", NULL); /* got data = 1 blink */
-
 			if (strcmp(cfg->mqtt_on_value, msg) == 0) {
 				relay_set(RELAY_ON, RELAY_SRC_MQTT);
 			} else if (strcmp(cfg->mqtt_off_value, msg) == 0) {
@@ -150,29 +119,6 @@ void publish_callback(void** unused, struct mqtt_response_publish *published)
 		}
 	}
 	
-	/* leds */
-	if ((state->func_state & FUNC_LED1) && 
-			(state->cfg.led[0] == LED_CONFIG_TOPIC)) {
-		mqttcli_get_topic(topic, "cmnd", "led1");
-		if (strcmp(topic_name, topic) == 0) {
-			if (strcmp(cfg->mqtt_on_value, msg) == 0) {
-				led_ctrl(0, "n");
-			} else if (strcmp(cfg->mqtt_off_value, msg) == 0) {
-				led_ctrl(0, "f");
-			}
-		}
-	}
-	if ((state->func_state & FUNC_LED2) && 
-			(state->cfg.led[1] == LED_CONFIG_TOPIC)) {
-		mqttcli_get_topic(topic, "cmnd", "led2");
-		if (strcmp(topic_name, topic) == 0) {
-			if (strcmp(cfg->mqtt_on_value, msg) == 0) {
-				led_ctrl(1, "n");
-			} else if (strcmp(cfg->mqtt_off_value, msg) == 0) {
-				led_ctrl(1, "f");
-			}
-		}
-	}
 	hfmem_free(topic);
 	hfmem_free(topic_name);
 	hfmem_free(msg);
@@ -234,15 +180,13 @@ int USER_FUNC mqttcli_connect(void)
 static void USER_FUNC mqttcli_send_autodiscovery(void)
 {
 	struct hfeasy_state *state = config_get_state();
-	//char topic[60], msg[400];
-	//char cmnd_t[60], stat_t[60], avail_t[60], bri_cmnd_t[60], bri_stat_t[60];
 	char *msg, *topic;
-	char *cmnd_t, *stat_t, *avail_t, *bri_cmnd_t, *bri_stat_t;
+	char *cmnd_t, *stat_t, *avail_t;
 	char ip_addr[20];
 	
 	get_ip_addr(ip_addr);
 	
-	msg = hfmem_malloc(500 + 50 * 6);
+	msg = hfmem_malloc(500 + 50 * 4);
 	if (msg == NULL) {
 		log_printf("autodiscovery: no mem");
 		return;
@@ -251,8 +195,6 @@ static void USER_FUNC mqttcli_send_autodiscovery(void)
 	cmnd_t = topic + 50;
 	stat_t = cmnd_t + 50;
 	avail_t = stat_t + 50;
-	bri_cmnd_t = avail_t + 50;
-	bri_stat_t = bri_cmnd_t + 50;
 	
 	mqttcli_get_topic(avail_t, "tele", "LWT");
 
@@ -263,21 +205,6 @@ static void USER_FUNC mqttcli_send_autodiscovery(void)
 		snprintf(msg, 500, mqtt_discovery_switch,
 			state->cfg.friendly_name, state->module_name, state->mac_addr_s,
 			cmnd_t, stat_t,
-			avail_t, state->cfg.mqtt_on_value, state->cfg.mqtt_off_value,
-			(int)HFEASY_VERSION_MAJOR, (int)HFEASY_VERSION_MINOR,
-			state->cfg.device, state->mac_addr_s, ip_addr);
-		hfeasy_mqtt_publish(&mqttcli, topic, msg, strlen(msg), MQTT_PUBLISH_QOS_0);
-		log_printf("%d:%s", strlen(msg), msg);
-	}
-	if (state->func_state & FUNC_DIMMER) {
-		mqttcli_get_topic(cmnd_t, "cmnd", "POWER");
-		mqttcli_get_topic(stat_t, "stat", "POWER");
-		mqttcli_get_topic(bri_cmnd_t, "cmnd", "dimmer");
-		mqttcli_get_topic(bri_stat_t, "stat", "dimmer");
-		sprintf(topic, "homeassistant/%s/%s/config", "light", state->mac_addr_s);
-		snprintf(msg, 500, mqtt_discovery_dimmer,
-			state->cfg.friendly_name, state->module_name, state->mac_addr_s,
-			cmnd_t, stat_t, bri_cmnd_t, bri_stat_t, (int)DIMMER_MAX_LEVEL,
 			avail_t, state->cfg.mqtt_on_value, state->cfg.mqtt_off_value,
 			(int)HFEASY_VERSION_MAJOR, (int)HFEASY_VERSION_MINOR,
 			state->cfg.device, state->mac_addr_s, ip_addr);
@@ -365,10 +292,6 @@ static void USER_FUNC mqttcli_thread(void* client)
 							/* publish current state */
 							if (state->func_state & FUNC_RELAY)
 								relay_publish_state();
-							if (state->func_state & FUNC_DIMMER) {
-								dimmer_publish_state(0); /* dim lvl */
-								dimmer_publish_state(1); /* power */
-							}
 							log_printf("mqtt_connected");
 						}
 						hfmem_free(topic);
@@ -384,11 +307,9 @@ static void USER_FUNC mqttcli_thread(void* client)
 					if (state->mqtt_ready == 0) {
 						log_printf("mqtt_disconnected");
 						/* disconnect */
-						leds_ctrl_if(LED_CONFIG_MQTT, "n1f1n1fsr", NULL); /* disconnected = 2 blinks, 1sec interval */
 						STATE = MQTTCLI_STATE_DISCONNECT;
 					} else if (++state->mqtt_ready == MQTT_PING_COUNT) {
 						/* mqtt ping */
-						leds_ctrl_if(LED_CONFIG_MQTT, "n1f1n1f1n1f", NULL); /* ping = 3 blinks */
 						state->mqtt_ready = 1;
 						hfeasy_mqtt_ping(&mqttcli);
 					}
@@ -447,7 +368,6 @@ void USER_FUNC mqttcli_publish(char *value, char *sufix)
 	if (state->mqtt_ready) {
 		mqttcli_get_topic(topic, "stat", sufix);
 		hfeasy_mqtt_publish(&mqttcli, topic, value, strlen(value), flags);
-		leds_ctrl_if(LED_CONFIG_MQTT, "n1f1n1f", NULL); /* publish = 2 blinks */
 	}
 	hfmem_free(topic);
 }

@@ -163,15 +163,16 @@ int hf_gpio_fid_to_pid_map_table[HFM_MAX_FUNC_CODE]=
 	HFM_NOPIN,		//HFGPIO_F_RESERVE4
 	HFM_NOPIN,		//HFGPIO_F_RESERVE5
 	
-	HFM_NOPIN,		/* led wifi */
+	HFM_NOPIN,		/* reserved GPIO config slot 0 */
+	HFM_NOPIN,		/* reserved GPIO config slot 1 */
 	HFM_NOPIN,		/* relay */
 	HFM_NOPIN,		/* push button */
 	HFM_NOPIN,		/* toggle button */
-	HFM_NOPIN,		/* button up */
-	HFM_NOPIN,		/* button dw */
-	HFM_NOPIN,		/* reserved GPIO config slot */
-	HFM_NOPIN,		/* i2c ck */
-	HFM_NOPIN,		/* i2c dt */
+	HFM_NOPIN,		/* reserved GPIO config slot 5 */
+	HFM_NOPIN,		/* reserved GPIO config slot 6 */
+	HFM_NOPIN,		/* reserved GPIO config slot 7 */
+	HFM_NOPIN,		/* reserved GPIO config slot 8 */
+	HFM_NOPIN,		/* reserved GPIO config slot 9 */
 };
 
 #elif defined(__LPXX30__)
@@ -262,15 +263,16 @@ int hf_gpio_fid_to_pid_map_table[HFM_MAX_FUNC_CODE]=
 	HFM_NOPIN,		//HFGPIO_F_RESERVE4
 	HFM_NOPIN,		//HFGPIO_F_RESERVE5
 	
-	HFM_NOPIN,		/* led wifi */
+	HFM_NOPIN,		/* reserved GPIO config slot 0 */
+	HFM_NOPIN,		/* reserved GPIO config slot 1 */
 	HFM_NOPIN,		/* relay */
 	HFM_NOPIN,		/* push button */
 	HFM_NOPIN,		/* toggle button */
-	HFM_NOPIN,		/* button up */
-	HFM_NOPIN,		/* button dw */
-	HFM_NOPIN,		/* reserved GPIO config slot */
-	HFM_NOPIN,		/* i2c ck */
-	HFM_NOPIN,		/* i2c dt */
+	HFM_NOPIN,		/* reserved GPIO config slot 5 */
+	HFM_NOPIN,		/* reserved GPIO config slot 6 */
+	HFM_NOPIN,		/* reserved GPIO config slot 7 */
+	HFM_NOPIN,		/* reserved GPIO config slot 8 */
+	HFM_NOPIN,		/* reserved GPIO config slot 9 */
 };
 
 #else
@@ -302,26 +304,7 @@ static void USER_FUNC switch_state_page(char *url, char *rsp)
 	struct hfeasy_state *state = config_get_state();
 	char val[20];
 	int ret;
-	int dimmer_val = 0;
-	
-	if (state->func_state & FUNC_DIMMER) {
-		ret = httpd_arg_find(url, "sw", val);
-		if (ret != 1) {
-			strcpy(val, "none");
-			dimmer_val = -1;
-		} else {
-			dimmer_val = atoi(val);
-		}
 
-		if (dimmer_val != -1)
-			dimmer_set((uint8_t) dimmer_val, RELAY_SRC_HTTP);
-
-		leds_ctrl_if(LED_CONFIG_HTTP, "n1f", NULL); /* got data = 1 blink */
-
-		sprintf(rsp, "{ \"set\": \"%d\", \"relay_status\": \"%d\", \"level\": \"%d\" }", dimmer_val, state->relay_state, state->dimmer_level);
-	}
-	
-	
 	if (state->func_state & FUNC_RELAY) {
 		ret = httpd_arg_find(url, "sw", val);
 		if (ret != 1) { 
@@ -334,8 +317,6 @@ static void USER_FUNC switch_state_page(char *url, char *rsp)
 				relay_set(0, RELAY_SRC_HTTP);
 		}
 
-		leds_ctrl_if(LED_CONFIG_HTTP, "n1f", NULL); /* got data = 1 blink */
-		
 		sprintf(rsp, "{ \"set\": \"%s\", \"relay_status\": \"%d\" }", val, state->relay_state);
 		//u_printf("ret=%d, sw='%s' relay_state=%d\r\n", ret, val, state->relay_state);
 	}
@@ -440,10 +421,6 @@ static void USER_FUNC switch_irqhandler_push(uint32_t arg1, uint32_t arg2)
 			irq_flag |= 2;
 			//relay_set(RELAY_TOGGLE, RELAY_SRC_SWITCH);
 
-		if (state->func_state & FUNC_DIMMER)
-			irq_flag |= 4;
-			//dimmer_set(DIMMER_TOGGLE, RELAY_SRC_SWITCH);
-		
 	}
 	irq_flag |= 1;//hftimer_start(debounce_timer);
 }
@@ -459,10 +436,6 @@ void button_handler(void)
 		if (irq_flag & 2) {
 			relay_set(RELAY_TOGGLE, RELAY_SRC_SWITCH);
 			irq_flag &= ~2;
-		}
-		if (irq_flag & 4) {
-			dimmer_set(DIMMER_TOGGLE, RELAY_SRC_SWITCH);
-			irq_flag &= ~4;
 		}
 		msleep(1);
 	}
@@ -487,6 +460,11 @@ void USER_FUNC hfeasy_gpio_init(void)
 
 	/* init pin mapping */
 	for (i = 0; i < CONFIG_GPIO_MODULE; i++) {
+		if (i <= CONFIG_GPIO_RESERVED_OUTPUT_END ||
+				(i >= CONFIG_GPIO_RESERVED_START && i <= CONFIG_GPIO_RESERVED_END)) {
+			hf_gpio_fid_to_pid_map_table[HFGPIO_F_USER_DEFINE + i] = HFM_NOPIN;
+			continue;
+		}
 		if (state->cfg.gpio_config[i] > gpio_module_nrpins[module_type]) {
 			log_printf("gpio: pin %d at func_id %d out of range (1~%d)",
 								state->cfg.gpio_config[i], i, gpio_module_nrpins[module_type]);

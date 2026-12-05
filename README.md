@@ -32,9 +32,6 @@ After flashing hfeasy, open web page:
 * Wifi Module (http://www.lumitek.cn/en/productsd.php?pid=1093)
 ![Wifi Module](http://www.lumitekgroup.com/upload/2015062315503112.jpg)
 
-* US Wall Dimmer (AW51011D)
-<img src="https://images-na.ssl-images-amazon.com/images/I/413UPchrIfL._SL1000_.jpg" width="400">
-
 * US Wall Switch (AW51011) (https://github.com/ljalves/hfeasy/issues/12)
 
 * G-Homa (https://github.com/ljalves/hfeasy/issues/26)
@@ -55,8 +52,8 @@ After flashing hfeasy, open web page:
     * MQTT fixes: Publish state when sub and pub topics are different
 * hfeasy 0v6
   * Changes:
-    * Added WiFi LED config option (under /config)
-    * US wall dimmer module is now supported
+    * Added WiFi LED config option; standalone LED support was later removed.
+    * US wall dimmer support was added; it has since been removed from this firmware.
 * hfeasy 0v5
   * Changes:
     * Due to limited webpage size, config was split in 2 pages (/config and /config_mqtt)

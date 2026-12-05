@@ -50,12 +50,8 @@ void USER_FUNC relay_set(uint8_t action, uint8_t source)
 
 	/* set gpio */
 	if (state->relay_state) {
-		leds_ctrl_if(LED_CONFIG_RELAY, "n", NULL);
-		
 		set_relay_pin(1);
 	} else {
-		leds_ctrl_if(LED_CONFIG_RELAY, "f", NULL);
-
 		set_relay_pin(0);
 	}
 	//hfsys_nvm_write(0, (char *) &state->relay_state, sizeof(state->relay_state));

@@ -17,10 +17,7 @@
 #include "mqttcli.h"
 #include "timer.h"
 #include "config.h"
-#include "led.h"
 #include "relay.h"
-#include "i2c.h"
-#include "dimmer.h"
 #include "network.h"
 #include "uart.h"
 
@@ -34,9 +31,9 @@ enum {
 	HFTIMER_ID_RECOVERY,
 	HFTIMER_ID_RESERVED,
 	HFTIMER_ID_RESET,
-	HFTIMER_ID_LED1,
-	HFTIMER_ID_LED2,
-	HFTIMER_ID_DIMMER,
+	HFTIMER_ID_RESERVED_4,
+	HFTIMER_ID_RESERVED_5,
+	HFTIMER_ID_RESERVED_2,
 	HFTIMER_ID_UP,
 	HFTIMER_ID_DN
 };
