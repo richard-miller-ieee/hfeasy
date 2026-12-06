@@ -1,4 +1,4 @@
-# Bring-up notes — 2026-12-04
+# Bring-up notes — 2026-12-06
 
 These notes record the UART experiments and build details for continuing the
 Wi-Fi-to-serial passthrough work.
@@ -18,12 +18,45 @@ Wi-Fi-to-serial passthrough work.
 - `BUILD_TIMESTAMP` is defined in `src/config.c` from `__DATE__` and `__TIME__`.
   Rebuild `config.c` to refresh it; `touch src/config.c` forces that on an
   incremental build.
-- The timestamp is shared by the web footer, startup log, and UART boot
-  messages. The shared web layout is used on the pages linked from the main
-  page.
+- The timestamp is shared by the web footer and startup log. The shared web
+  layout is used on the pages linked from the main page.
 - Use `projects/build_lpxx30/HFEASY_UPGRADE.bin` for the web updater.
-- Latest WSL build completed and generated both firmware images. A full rebuild
-  may report the existing unused `now_s` warning in `src/timer.c`.
+- A full WSL rebuild with `make -B` completed after the recent hardware-feature
+  cleanup and generated both firmware images. The build still reports existing
+  warnings in GPIO, MQTT, HTTP, and timer code.
+- Before rebuilding, keep a non-overwriting backup of the current
+  `projects/build_lpxx30/HFEASY_UPGRADE.bin`. The image before the latest
+  build is backed up as
+  `projects/build_lpxx30/HFEASY_UPGRADE.pre-remove-button-status.bin`.
+- The latest incremental WSL build succeeded with the UART heartbeat controls.
+
+## Hardware cleanup
+
+- Buzzer support was removed and committed as `593ad42`.
+- Dimmer and software-I²C support, plus standalone LED support, were removed
+  and committed as `8c269aa`. The three Keil project files were also deleted
+  and remain deleted.
+- The relay control remains. Its hardware indicator is part of the relay, not
+  a standalone LED. Legacy config, GPIO, and timer slots remain reserved to
+  avoid shifting stored IDs/layout.
+- The post-cleanup LPB130 build succeeded. The rebuilt application archive
+  contains no standalone LED, dimmer, or software-I²C objects or symbols.
+- Removed unused commented-out log and HTTP dispatch code and the `/hf`
+  redirect registration. The HTTP page table reserves a terminating slot
+  for its registered callbacks.
+
+## Potential LPB130-only source cleanup
+
+- Supporting only the current LPB130/LPx30 device could remove roughly a
+  couple hundred lines of legacy LPB100/LPT100 conditional source, mainly
+  platform GPIO mappings and device configuration/UI branches in `src/gpio.c`
+  and `src/config.c`, plus small LPXX00 time adjustments in `src/timer.c`.
+- `src/httpd.c` has no device-specific conditional code; its `#if 1` is
+  unconditional.
+- This would primarily simplify the source, not shrink the firmware: the
+  LPB130 build already excludes the `__LPXX00__` branches at preprocessing
+  time. Revisit config and reserved-slot compatibility before removing legacy
+  definitions.
 
 ## Development network setup
 
@@ -53,6 +86,8 @@ Wi-Fi-to-serial passthrough work.
   Booting - build Dec  4 2026 17:34:06
   ```
 
+- The standalone UART boot message was subsequently removed; the periodic
+  heartbeat is now the UART startup/health indication.
 - nReload was not jumpered during the cold-boot test. The user reports that
   holding the dongle button resets the running code.
 
@@ -64,17 +99,28 @@ Wi-Fi-to-serial passthrough work.
   that sends a distinct CRLF-terminated heartbeat on each configured UART
   immediately and then every five seconds. The UART0 heartbeat is diagnostic
   traffic and must be removed before connecting a live Modbus RTU device.
+- The main page can enable or disable both UART heartbeats. The setting is
+  enabled on startup and is not saved across resets; changes take effect at
+  the next heartbeat check, although a send already in progress may finish.
+- The main page uses separate On/Off buttons for Relay and UART Heartbeat,
+  with no button status reporting. Heartbeat buttons call
+  `/uart_heartbeat?enabled=1` or `?enabled=0`; invalid requests and an
+  unavailable heartbeat are logged by the firmware.
 - `src/app_main.c` calls `uart_init()` after the other module initializers,
   then logs the SDK version and build timestamp. The heartbeat thread replaces
   the former UART boot messages.
 - The `/uart` page has a text input and a **Send to UART1** button. It submits
-  UTF-8 text (up to 90 bytes) to `/uart_send`; the callback sends the exact
+  UTF-8 text (up to 90 bytes) to `/uart1_send`; the callback sends the exact
   bytes through UART1 and displays the send result. It does not append a
   newline.
 - The same page now has a separate text input and **Send to UART0** button.
   It sends the entered UTF-8 bytes (up to 90 bytes) through `/uart0_send`,
   using UART0 at 9600 baud, with the result shown on the page. Neither UART
   send action appends a newline.
+- UART1's endpoint is `/uart1_send` (renamed from `/uart_send`). Both web
+  controls UTF-8 encode the text as hexadecimal in a `hex=` query parameter;
+  the firmware validates and decodes up to 90 bytes before sending them
+  directly with `hfuart_send()`.
 - The OTA flashing path has been tested. UART0 web sending and the heartbeat
   outputs still need hardware verification.
 - This confirms debug UART output only. The eventual serial passthrough should
@@ -85,19 +131,17 @@ Wi-Fi-to-serial passthrough work.
 
 1. **Hardware verification**
    - Flash `projects/build_lpxx30/HFEASY_UPGRADE.bin`.
-   - Check the UART1 boot line with a 921600-baud monitor and the UART0/CN1 line
-     with a 9600-baud monitor.
+   - Check the UART1 heartbeat with a 921600-baud monitor and the UART0/CN1
+     heartbeat with a 9600-baud monitor.
    - Open `/uart`, send a short test string to each port, and confirm it
      appears on the corresponding UART.
-2. **Visible boot notification**
-   - Add a short triple LED flash when the application starts, using the
-     existing LED helpers/patterns if practical.
-   - Confirm it occurs after both power-on and a software/button reset.
-3. **Serial heartbeat verification**
+2. **Serial heartbeat verification**
    - Confirm each configured UART receives its heartbeat line every five
      seconds.
+   - Verify the main-page On/Off buttons stop and restart both heartbeats and
+     that restarting the device enables them again.
    - Remove the diagnostic UART0 heartbeat before connecting a live Modbus RTU
      device.
-4. **TCP-to-RTU passthrough**
+3. **TCP-to-RTU passthrough**
    - Begin the Wi-Fi/TCP-to-UART0 path for the intended Modbus TCP-to-RTU
      gateway.

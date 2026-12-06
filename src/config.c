@@ -204,9 +204,12 @@ static const char *main_page =
 	"</table>"
 
 	"<hr>"
-	"Relay Control: "
-	"<button onclick=\"fetch('/state?sw=255')\"> On</button>"
-        "<button onclick=\"fetch('/state?sw=0')\"> Off</button>"
+	"<p>Relay: "
+	"<button type=\"button\" onclick=\"fetch('/state?sw=255')\">On</button> "
+	"<button type=\"button\" onclick=\"fetch('/state?sw=0')\">Off</button></p>"
+	"<p>UART Heartbeat: "
+	"<button type=\"button\" onclick=\"fetch('/uart_heartbeat?enabled=1')\">On</button> "
+	"<button type=\"button\" onclick=\"fetch('/uart_heartbeat?enabled=0')\">Off</button></p>"
 
 	"<hr>"
 
@@ -665,30 +668,6 @@ static void USER_FUNC httpd_page_status(char *url, char *rsp)
 					state.mqtt_ready ? "Connected" : "Disconnected",
 					hfeasy_web_footer);
 }
-
-/*
-void log_write(char *txt)
-{
-	char buf[100];
-	sprintf(buf, "%s\n", txt);
-	hfuflash_write(state.cfg.log_ptr, buf, strlen(buf));
-	state.cfg.log_ptr += strlen(buf);
-}
-
-void log_read(uint32_t line, char *txt)
-{
-	char buf[100];
-	uint32_t j, i = 0;
-	
-	do {
-		hfuflash_read(0, buf, 100);
-		for (j = 0; j < 100; j++) {
-			if (buf[j] == '\n')
-				i++;
-		}
-	} while (i != line);
-}*/
-
 
 static const char *log_page =
 	"%s"\

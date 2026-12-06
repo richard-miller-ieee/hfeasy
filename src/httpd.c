@@ -2,7 +2,7 @@
 #include "hfeasy.h"
 
 #define HTTP_SERVER_PORT	8080
-#define HTTPD_MAX_PAGES		20
+#define HTTPD_MAX_PAGES		21
 
 #define HTTPD_RECV_TIMEOUT 3000
 
@@ -195,13 +195,13 @@ int USER_FUNC httpd_add_page(const char *url, void (*callback)(char *url, char *
 {
 	int i;
 	
-	for (i = 0; i < HTTPD_MAX_PAGES; i++) {
+	for (i = 0; i < HTTPD_MAX_PAGES - 1; i++) {
 		if (httpd_pages[i].url == NULL)
 			break;
 		if (strcmp(httpd_pages[i].url, url) == 0)
 			break;
 	}
-	if (i == HTTPD_MAX_PAGES)
+	if (i == HTTPD_MAX_PAGES - 1)
 		return -1;
 	
 	httpd_pages[i].url = url;
@@ -233,27 +233,6 @@ static int USER_FUNC httpd_callback(char *url, char *rsp)
 		strcat(r, redirect_page);
 		return 0;
 	}
-	
-	/*
-	
-	while (p->url != NULL) {
-		strncpy(buf, url, 50);
-		buf[49] = '\0';
-		a = strchr(buf, '?');
-		if (a != NULL)
-			*a = '\0';
-		if (strcmp(p->url, buf) == 0) {
-			if (p->type != NULL)
-				s = sprintf(r, http_header, p->type, state->cfg.httpd_settings & HTTPD_CORS ? HTTPD_CORS_HEADER : "");
-			else
-				s = sprintf(r, http_header, "html", state->cfg.httpd_settings & HTTPD_CORS ? HTTPD_CORS_HEADER : "");
-			r += s;
-			p->callback(url, r);
-			u_printf("'%s' size=%d\r\n", url, strlen(rsp));
-			return 0;
-		}
-		p++;
-	}*/
 	
 	return -1;
 }
@@ -497,5 +476,4 @@ void USER_FUNC httpd_init(void)
 	
 	httpd_add_page("/styles.css", styles_cbk, "css");
 	httpd_add_page("/iweb.html", iweb_redirect_cbk, "html");
-	httpd_add_page("/hf", hf_redirect_cbk, "html");
 }

@@ -7,6 +7,8 @@ static hfuart_handle_t uart1;
 static hfuart_handle_t uart0;
 static int uart1_ready;
 static int uart0_ready;
+static int uart_heartbeat_enabled = 1;
+static int uart_heartbeat_ready;
 
 static int uart_hex_value(char c)
 {
@@ -105,6 +107,30 @@ static void USER_FUNC httpd_page_uart0_send(char *url, char *rsp)
 	httpd_page_uart_send_to(0, url, rsp);
 }
 
+static void USER_FUNC httpd_page_uart_heartbeat(char *url, char *rsp)
+{
+	int enabled;
+
+	if (strcmp(url, "/uart_heartbeat?enabled=1") == 0)
+		enabled = 1;
+	else if (strcmp(url, "/uart_heartbeat?enabled=0") == 0)
+		enabled = 0;
+	else {
+		log_printf("uart: invalid heartbeat request");
+		snprintf(rsp, HTTPD_MAX_PAGE_SIZE, "Invalid UART heartbeat request.");
+		return;
+	}
+
+	if (!uart_heartbeat_ready) {
+		log_printf("uart: heartbeat unavailable");
+		snprintf(rsp, HTTPD_MAX_PAGE_SIZE, "UART heartbeat unavailable.");
+		return;
+	}
+
+	__atomic_store_n(&uart_heartbeat_enabled, enabled, __ATOMIC_RELAXED);
+	rsp[0] = '\0';
+}
+
 static void USER_FUNC uart_heartbeat_thread(void *opaque)
 {
 	static char uart1_heartbeat[] = "UART1 heartbeat\r\n";
@@ -113,13 +139,13 @@ static void USER_FUNC uart_heartbeat_thread(void *opaque)
 
 	(void)opaque;
 	while (1) {
-		if (uart1_ready) {
+		if (uart1_ready && __atomic_load_n(&uart_heartbeat_enabled, __ATOMIC_RELAXED)) {
 			sent = hfuart_send(uart1, uart1_heartbeat,
 			                   sizeof(uart1_heartbeat) - 1, 1000);
 			if (sent != (int)(sizeof(uart1_heartbeat) - 1))
 				log_printf("uart: UART1 heartbeat send failed (%d bytes)", sent);
 		}
-		if (uart0_ready) {
+		if (uart0_ready && __atomic_load_n(&uart_heartbeat_enabled, __ATOMIC_RELAXED)) {
 			sent = hfuart_send(uart0, uart0_heartbeat,
 			                   sizeof(uart0_heartbeat) - 1, 1000);
 			if (sent != (int)(sizeof(uart0_heartbeat) - 1))
@@ -158,9 +184,14 @@ void USER_FUNC uart_init(void)
 		log_printf("uart: failed to register UART1 send callback");
 	if (httpd_add_page("/uart0_send", httpd_page_uart0_send, "plain") != 0)
 		log_printf("uart: failed to register UART0 send callback");
-	if ((uart1_ready || uart0_ready) &&
-	    hfthread_create((PHFTHREAD_START_ROUTINE)uart_heartbeat_thread,
-	                    "uart_heartbeat", 256, NULL, HFTHREAD_PRIORITIES_LOW,
-	                    NULL, NULL) != HF_SUCCESS)
-		log_printf("uart: failed to create heartbeat thread");
+	if (uart1_ready || uart0_ready) {
+		if (hfthread_create((PHFTHREAD_START_ROUTINE)uart_heartbeat_thread,
+		                    "uart_heartbeat", 256, NULL, HFTHREAD_PRIORITIES_LOW,
+		                    NULL, NULL) != HF_SUCCESS)
+			log_printf("uart: failed to create heartbeat thread");
+		else
+			uart_heartbeat_ready = 1;
+	}
+	if (httpd_add_page("/uart_heartbeat", httpd_page_uart_heartbeat, "plain") != 0)
+		log_printf("uart: failed to register heartbeat callback");
 }
