@@ -4,6 +4,7 @@
 #include "hfeasy.h"
 
 void USER_FUNC network_init(void);
+void USER_FUNC tcp_listener_init(void);
 void get_ip_addr(char *ip);
 
 #endif

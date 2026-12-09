@@ -132,14 +132,14 @@ Wi-Fi-to-serial passthrough work.
   The user reports that forwarding works in hardware after correcting UART1
   cabling. UART0 input was tested over RS485 at 9600 8N1 and UART1 output at
   921600 8N1.
-- The current test forwards raw bytes in both directions using separate
+- The previous test forwarded raw bytes in both directions using separate
   threads; both application UARTs now use 9600 8N1. Keep heartbeat disabled
   and use short binary RTU request/response exchanges, waiting for each
   response before sending another request. There is no framing, flow control,
-  collision prevention or TCP support. The user reports bidirectional
+  collision prevention or TCP support in that test. The user reports bidirectional
   hardware validation passed both with and without 1 ms sleeps after receive
   timeouts.
-  UART1 is intended to be replaced by a TCP stream in later experiments.
+  UART-to-UART forwarding is disabled in the current TCP experiment.
 - Modbus RTU testing used `testing/mbserver.py` with PyModbus 3.9.2 in the
   Windows `modbuspoll` Conda environment. Both `testing/mbclient.py` and
   Open ModScan communicated with the server first over crossed FTDI adapters,
@@ -162,7 +162,7 @@ Wi-Fi-to-serial passthrough work.
   An experimental port-8080 update page was removed. Its upload to `/` appeared
   to succeed but did not flash firmware; posting to the SDK's
   `/data_success.html` endpoint was not verified through that page.
-- `src/app_main.c` calls `uart_init()` after the other module initializers,
+- `src/app_main.c` calls `uart_init()` before starting the TCP listener,
   then logs the SDK version and build timestamp. The heartbeat thread replaces
   the former UART boot messages.
 - The `/uart` page has a text input and a **Send to UART1** button. It submits
@@ -178,11 +178,31 @@ Wi-Fi-to-serial passthrough work.
   the firmware validates and decodes up to 90 bytes before sending them
   directly with `hfuart_send()`.
 - OTA flashing, UART0 web sending, and both heartbeat outputs have been
-  observed on hardware. No Wi-Fi-to-serial or Modbus TCP-to-RTU passthrough
-  implementation is present yet.
+  observed on hardware. Modbus TCP-to-RTU conversion is not implemented.
+
+## TCP listener experiment
+
+- The initial TCP port 4001 listener accepted and immediately closed
+  connections; the user confirmed it was reachable on hardware.
+- One-way TCP-to-UART0 forwarding passed hardware testing with PuTTY in raw
+  mode and local line editing forced off. PowerShell also sent individual
+  characters and a text burst successfully.
+- The listener now keeps one client connected and forwards raw bytes in both
+  directions between TCP and UART0 at 9600 8N1. Both UART-to-UART forwarding
+  directions are disabled. Socket and UART errors are logged and end the
+  affected connection. The user reports that ASCII forwarding passed in both
+  directions between PuTTY and Tera Term via the dongle and USB-RS485 adapter.
+  Binary Modbus traffic over TCP has not yet been tested.
+- To test, connect a raw TCP client to the dongle's IP address on port 4001
+  and exchange short ASCII text with the RS485 adapter at UART0. Keep the
+  heartbeat disabled and avoid other UART0 sends during the test.
+  The listener is unauthenticated and is intended for a trusted development
+  network only.
 
 ## Next steps
 
+- Test short binary Modbus RTU request/response exchanges over the raw TCP
+  bridge, using a virtual COM port if appropriate.
 - Remove the diagnostic UART0 heartbeat before connecting a live Modbus RTU
   device.
 - Test communication with the inverter during daylight, confirming its

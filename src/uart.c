@@ -153,58 +153,18 @@ static void USER_FUNC uart_heartbeat_thread(void *opaque)
 	}
 }
 
-static void USER_FUNC uart_forward_to_uart1_thread(void *opaque)
+int USER_FUNC uart0_send(char *data, uint32_t bytes)
 {
-	char byte;
-	int received;
-	int sent;
-
-	(void)opaque;
-	if (!uart1_ready || !uart0_ready) {
-		log_printf("uart: UART0 to UART1 forwarding unavailable");
-		hfthread_destroy(NULL);
-		return;
-	}
-
-	log_printf("uart: UART0 to UART1 forwarding started");
-	while (1) {
-		received = hfuart_recv(uart0, &byte, 1, 100);
-		if (received == 1) {
-			sent = hfuart_send(uart1, &byte, 1, 1000);
-			if (sent != 1)
-				log_printf("uart: UART1 forwarding send failed (%d bytes)", sent);
-		} else if (received != 0) {
-			log_printf("uart: UART0 forwarding receive failed (%d)", received);
-			msleep(1000);
-		}
-	}
+	if (!uart0_ready)
+		return -1;
+	return hfuart_send(uart0, data, bytes, 1000);
 }
 
-static void USER_FUNC uart_forward_to_uart0_thread(void *opaque)
+int USER_FUNC uart0_recv(char *byte, uint32_t timeout_ms)
 {
-	char byte;
-	int received;
-	int sent;
-
-	(void)opaque;
-	if (!uart1_ready || !uart0_ready) {
-		log_printf("uart: UART1 to UART0 forwarding unavailable");
-		hfthread_destroy(NULL);
-		return;
-	}
-
-	log_printf("uart: UART1 to UART0 forwarding started");
-	while (1) {
-		received = hfuart_recv(uart1, &byte, 1, 100);
-		if (received == 1) {
-			sent = hfuart_send(uart0, &byte, 1, 1000);
-			if (sent != 1)
-				log_printf("uart: UART0 forwarding send failed (%d bytes)", sent);
-		} else if (received != 0) {
-			log_printf("uart: UART1 forwarding receive failed (%d)", received);
-			msleep(1000);
-		}
-	}
+	if (!uart0_ready)
+		return -1;
+	return hfuart_recv(uart0, byte, 1, timeout_ms);
 }
 
 void USER_FUNC uart_init(void)
@@ -246,14 +206,4 @@ void USER_FUNC uart_init(void)
 	}
 	if (httpd_add_page("/uart_heartbeat", httpd_page_uart_heartbeat, "plain") != 0)
 		log_printf("uart: failed to register heartbeat callback");
-	if (hfthread_create((PHFTHREAD_START_ROUTINE)uart_forward_to_uart1_thread,
-	                    "uart_to_uart1", 256, NULL, HFTHREAD_PRIORITIES_LOW,
-	                    NULL, NULL) != HF_SUCCESS)
-		log_printf("uart: failed to create UART0 to UART1 thread");
-	else
-		log_printf("uart: UART0 to UART1 thread created");
-	if (hfthread_create((PHFTHREAD_START_ROUTINE)uart_forward_to_uart0_thread,
-	                    "uart_to_uart0", 256, NULL, HFTHREAD_PRIORITIES_LOW,
-	                    NULL, NULL) != HF_SUCCESS)
-		log_printf("uart: failed to create UART1 to UART0 thread");
 }

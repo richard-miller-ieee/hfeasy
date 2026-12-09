@@ -46,6 +46,7 @@ int USER_FUNC app_main(void)
 	httpd_init();
 	mqttcli_init();
 	uart_init();
+	tcp_listener_init();
 
 	for (int i = 0; i < 20; i++) {
 		set_relay_pin(RELAY_OFF);
