@@ -18,6 +18,7 @@
 
 void USER_FUNC relay_init(void);
 void USER_FUNC relay_deinit(void);
+void USER_FUNC set_relay_pin(uint8_t st);
 void USER_FUNC relay_set(uint8_t action, uint8_t source);
 void USER_FUNC relay_publish_state(void);
 

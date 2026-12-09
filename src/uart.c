@@ -116,13 +116,11 @@ static void USER_FUNC httpd_page_uart_heartbeat(char *url, char *rsp)
 	else if (strcmp(url, "/uart_heartbeat?enabled=0") == 0)
 		enabled = 0;
 	else {
-		log_printf("uart: invalid heartbeat request");
 		snprintf(rsp, HTTPD_MAX_PAGE_SIZE, "Invalid UART heartbeat request.");
 		return;
 	}
 
 	if (!uart_heartbeat_ready) {
-		log_printf("uart: heartbeat unavailable");
 		snprintf(rsp, HTTPD_MAX_PAGE_SIZE, "UART heartbeat unavailable.");
 		return;
 	}
@@ -152,6 +150,35 @@ static void USER_FUNC uart_heartbeat_thread(void *opaque)
 				log_printf("uart: UART0 heartbeat send failed (%d bytes)", sent);
 		}
 		msleep(UART_HEARTBEAT_PERIOD_MS);
+	}
+}
+
+static void USER_FUNC uart_passthrough_thread(void *opaque)
+{
+	char byte;
+	int received;
+	int sent;
+
+	(void)opaque;
+	if (!uart1_ready || !uart0_ready) {
+		log_printf("uart: UART1 to UART0 forwarding unavailable");
+		hfthread_destroy(NULL);
+		return;
+	}
+
+	log_printf("uart: UART1 to UART0 forwarding started");
+	while (1) {
+		received = hfuart_recv(uart1, &byte, 1, 100);
+		if (received == 1) {
+			sent = hfuart_send(uart0, &byte, 1, 1000);
+			if (sent != 1)
+				log_printf("uart: UART0 forwarding send failed (%d bytes)", sent);
+		} else if (received != 0) {
+			log_printf("uart: UART1 forwarding receive failed (%d)", received);
+			msleep(1000);
+		} else {
+			msleep(1);
+		}
 	}
 }
 
@@ -194,4 +221,10 @@ void USER_FUNC uart_init(void)
 	}
 	if (httpd_add_page("/uart_heartbeat", httpd_page_uart_heartbeat, "plain") != 0)
 		log_printf("uart: failed to register heartbeat callback");
+	if (hfthread_create((PHFTHREAD_START_ROUTINE)uart_passthrough_thread,
+	                    "uart_passthrough", 256, NULL, HFTHREAD_PRIORITIES_LOW,
+	                    NULL, NULL) != HF_SUCCESS)
+		log_printf("uart: failed to create passthrough thread");
+	else
+		log_printf("uart: passthrough thread created");
 }

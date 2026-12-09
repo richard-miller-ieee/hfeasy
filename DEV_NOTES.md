@@ -27,7 +27,7 @@ Wi-Fi-to-serial passthrough work.
 - Before rebuilding, keep a non-overwriting backup of the current
   `projects/build_lpxx30/HFEASY_UPGRADE.bin`. The image before the latest
   build is backed up as
-  `projects/build_lpxx30/HFEASY_UPGRADE.pre-remove-button-status.bin`.
+  `projects/build_lpxx30/HFEASY_UPGRADE.pre-uart-passthrough-stage4.bin`.
 - The latest incremental WSL build succeeded with the UART heartbeat controls.
 
 ## Hardware cleanup
@@ -44,6 +44,10 @@ Wi-Fi-to-serial passthrough work.
 - Removed unused commented-out log and HTTP dispatch code and the `/hf`
   redirect registration. The HTTP page table reserves a terminating slot
   for its registered callbacks.
+- After initialization, the relay pin cycles off/on 20 times, with 100 ms per
+  state, and ends physically on. This operates the connected load. Direct pin
+  changes do not update or publish relay state, which may remain out of sync.
+  Other relay commands are allowed during the sequence and may be overridden.
 
 ## Potential LPB130-only source cleanup
 
@@ -102,10 +106,31 @@ Wi-Fi-to-serial passthrough work.
 - The main page can enable or disable both UART heartbeats. The setting is
   enabled on startup and is not saved across resets; changes take effect at
   the next heartbeat check, although a send already in progress may finish.
+- Passthrough experiment stages 1 (idle thread) and 2 (UART1 echo) passed
+  hardware testing. Stage 3 tested raw UART0 echo. Initial testing showed the UART0
+  heartbeat but no echo; the FTDI loopback passed and the user confirmed the
+  UART0 RX wiring had worked previously. At 9600 8N1, individual characters
+  echo correctly, but a burst is garbled and 500 ms spacing was not reliable.
+  At 200 ms spacing, the logged bytes matched the
+  input but the echo was garbled; UART0 heartbeat and web sends were clean.
+  A temporary 20 ms delay before each byte improved echo at 20 ms spacing and
+  slower, but 10 ms spacing still garbled. The dongle has discrete RS485
+  direction sensing. Buffering until a 20 ms idle gap echoed typed text but
+  pasted text remained partly garbled. Real binary RTU traffic was not
+  verified; the user chose to proceed to UART1-to-UART0 forwarding.
+- Stage 4 forwards raw UART1 input to UART0, without a return path or Modbus
+  processing; the user reports that one-way forwarding works in hardware.
+  UART1 runs at 921600 8N1 and UART0 at 9600 8N1. Pace requests and wait for
+  UART0 output to complete: sustained traffic can overflow buffers because
+  the UART rates differ. Disable heartbeat for testing; it re-enables on
+  reset. UART0 receive and the reverse direction remain to be tested.
 - The main page uses separate On/Off buttons for Relay and UART Heartbeat,
   with no button status reporting. Heartbeat buttons call
-  `/uart_heartbeat?enabled=1` or `?enabled=0`; invalid requests and an
-  unavailable heartbeat are logged by the firmware.
+  `/uart_heartbeat?enabled=1` or `?enabled=0`.
+- The main page's Upgrade button links to the SDK's `/iweb.html` on port 80.
+  An experimental port-8080 update page was removed. Its upload to `/` appeared
+  to succeed but did not flash firmware; posting to the SDK's
+  `/data_success.html` endpoint was not verified through that page.
 - `src/app_main.c` calls `uart_init()` after the other module initializers,
   then logs the SDK version and build timestamp. The heartbeat thread replaces
   the former UART boot messages.
@@ -131,6 +156,7 @@ Wi-Fi-to-serial passthrough work.
 
 1. **Hardware verification**
    - Flash `projects/build_lpxx30/HFEASY_UPGRADE.bin`.
+   - Verify 20 relay off/on cycles at boot and that the relay ends on.
    - Check the UART1 heartbeat with a 921600-baud monitor and the UART0/CN1
      heartbeat with a 9600-baud monitor.
    - Open `/uart`, send a short test string to each port, and confirm it

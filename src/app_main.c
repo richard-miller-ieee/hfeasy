@@ -34,8 +34,9 @@ void app_init(void)
 
 int USER_FUNC app_main(void)
 {
-	hfdbg_set_level(DEBUG_LEVEL_NON);
+	/* int i; */
 
+	hfdbg_set_level(DEBUG_LEVEL_NON);
 	
 	config_init();
 	network_init();
@@ -45,6 +46,13 @@ int USER_FUNC app_main(void)
 	httpd_init();
 	mqttcli_init();
 	uart_init();
+
+	for (int i = 0; i < 20; i++) {
+		set_relay_pin(RELAY_OFF);
+		msleep(100);
+		set_relay_pin(RELAY_ON);
+		msleep(100);
+	}
 
 	log_printf("sdk version(%s) build timestamp %s", hfsys_get_sdk_version(), BUILD_TIMESTAMP);
 

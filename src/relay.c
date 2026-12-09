@@ -9,7 +9,7 @@ void USER_FUNC relay_publish_state(void)
 }
 
 
-static inline void USER_FUNC set_relay_pin(uint8_t st)
+void USER_FUNC set_relay_pin(uint8_t st)
 {
 	struct hfeasy_state *state = config_get_state();
 	
