@@ -7,7 +7,7 @@ static hfuart_handle_t uart1;
 static hfuart_handle_t uart0;
 static int uart1_ready;
 static int uart0_ready;
-static int uart_heartbeat_enabled = 1;
+static int uart_heartbeat_enabled = 0;
 static int uart_heartbeat_ready;
 
 static int uart_hex_value(char c)
@@ -153,7 +153,34 @@ static void USER_FUNC uart_heartbeat_thread(void *opaque)
 	}
 }
 
-static void USER_FUNC uart_passthrough_thread(void *opaque)
+static void USER_FUNC uart_forward_to_uart1_thread(void *opaque)
+{
+	char byte;
+	int received;
+	int sent;
+
+	(void)opaque;
+	if (!uart1_ready || !uart0_ready) {
+		log_printf("uart: UART0 to UART1 forwarding unavailable");
+		hfthread_destroy(NULL);
+		return;
+	}
+
+	log_printf("uart: UART0 to UART1 forwarding started");
+	while (1) {
+		received = hfuart_recv(uart0, &byte, 1, 100);
+		if (received == 1) {
+			sent = hfuart_send(uart1, &byte, 1, 1000);
+			if (sent != 1)
+				log_printf("uart: UART1 forwarding send failed (%d bytes)", sent);
+		} else if (received != 0) {
+			log_printf("uart: UART0 forwarding receive failed (%d)", received);
+			msleep(1000);
+		}
+	}
+}
+
+static void USER_FUNC uart_forward_to_uart0_thread(void *opaque)
 {
 	char byte;
 	int received;
@@ -176,8 +203,6 @@ static void USER_FUNC uart_passthrough_thread(void *opaque)
 		} else if (received != 0) {
 			log_printf("uart: UART1 forwarding receive failed (%d)", received);
 			msleep(1000);
-		} else {
-			msleep(1);
 		}
 	}
 }
@@ -190,7 +215,7 @@ void USER_FUNC uart_init(void)
 	uart1 = hfuart_open(1);
 	if (uart1 == NULL) {
 		log_printf("uart: failed to open UART1");
-	} else if (hfuart_config(uart1, 921600, COMPARITY_NONE, COMBITS_8,
+	} else if (hfuart_config(uart1, 9600, COMPARITY_NONE, COMBITS_8,
 	                         COMSTOPBITS_1, COMUARTNFC) != HF_SUCCESS) {
 		log_printf("uart: failed to configure UART1");
 	} else {
@@ -221,10 +246,14 @@ void USER_FUNC uart_init(void)
 	}
 	if (httpd_add_page("/uart_heartbeat", httpd_page_uart_heartbeat, "plain") != 0)
 		log_printf("uart: failed to register heartbeat callback");
-	if (hfthread_create((PHFTHREAD_START_ROUTINE)uart_passthrough_thread,
-	                    "uart_passthrough", 256, NULL, HFTHREAD_PRIORITIES_LOW,
+	if (hfthread_create((PHFTHREAD_START_ROUTINE)uart_forward_to_uart1_thread,
+	                    "uart_to_uart1", 256, NULL, HFTHREAD_PRIORITIES_LOW,
 	                    NULL, NULL) != HF_SUCCESS)
-		log_printf("uart: failed to create passthrough thread");
+		log_printf("uart: failed to create UART0 to UART1 thread");
 	else
-		log_printf("uart: passthrough thread created");
+		log_printf("uart: UART0 to UART1 thread created");
+	if (hfthread_create((PHFTHREAD_START_ROUTINE)uart_forward_to_uart0_thread,
+	                    "uart_to_uart0", 256, NULL, HFTHREAD_PRIORITIES_LOW,
+	                    NULL, NULL) != HF_SUCCESS)
+		log_printf("uart: failed to create UART1 to UART0 thread");
 }

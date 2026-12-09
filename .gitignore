@@ -1,4 +1,8 @@
 projects/build_*/
+!projects/build_lpxx30/
+projects/build_lpxx30/*
+!projects/build_lpxx30/HFEASY_UPGRADE.bin
+!projects/build_lpxx30/HFEASY_UPGRADE.bin.[1-5]
 *.bak
 *.uvgui.*
 *.uvguix.*

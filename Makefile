@@ -39,7 +39,19 @@ BUILD_DIR=./projects/build_lpxx30
 all:
 	$(MAKE) CFLAGS="$(CFLAGS)" -C $(APPDIR)
 	make $(PROJECT_NAME).bin
+	@set -e; \
+	image="$(BUILD_DIR)/$(PROJECT_NAME)_UPGRADE.bin"; \
+	if [ -f "$$image" ]; then \
+		for i in 4 3 2 1; do \
+			if [ -f "$$image.$$i" ]; then \
+				mv -f "$$image.$$i" "$$image.$$((i + 1))"; \
+			fi; \
+		done; \
+		cp "$$image" "$$image.1"; \
+		cmp "$$image" "$$image.1"; \
+	fi
 	./tools/gen_upgrade_bin $(BUILD_DIR)/$(PROJECT_NAME).bin $(BUILD_DIR)/$(PROJECT_NAME)_UPGRADE.bin ./tools/imgpkt
+	rm -f $(BUILD_DIR)/$(PROJECT_NAME).bin.lzma $(BUILD_DIR)/$(PROJECT_NAME).bin.unlzma
 
 #%.bin:%.elf
 $(PROJECT_NAME).bin: $(PROJECT_NAME).elf

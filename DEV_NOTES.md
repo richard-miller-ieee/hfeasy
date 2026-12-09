@@ -24,10 +24,15 @@ Wi-Fi-to-serial passthrough work.
 - A full WSL rebuild with `make -B` completed after the recent hardware-feature
   cleanup and generated both firmware images. The build still reports existing
   warnings in GPIO, MQTT, HTTP, and timer code.
-- Before rebuilding, keep a non-overwriting backup of the current
-  `projects/build_lpxx30/HFEASY_UPGRADE.bin`. The image before the latest
-  build is backed up as
-  `projects/build_lpxx30/HFEASY_UPGRADE.pre-uart-passthrough-stage4.bin`.
+- Each OTA generation automatically backs up the existing
+  `projects/build_lpxx30/HFEASY_UPGRADE.bin` as `HFEASY_UPGRADE.bin.1`.
+  Older backups rotate through `.2` to `.5`, with `.5` discarded when
+  replaced. The current OTA image and these five backups can be staged and
+  committed; other build outputs remain ignored. `make clean` removes the
+  entire build directory, including the current image and backups. Removing
+  tracked images also records deletions in Git until restored or rebuilt.
+  Successful OTA packaging removes `HFEASY.bin.lzma` and
+  `HFEASY.bin.unlzma`, while retaining the serial-upload image.
 - The latest incremental WSL build succeeded with the UART heartbeat controls.
 
 ## Hardware cleanup
@@ -90,40 +95,51 @@ Wi-Fi-to-serial passthrough work.
   Booting - build Dec  4 2026 17:34:06
   ```
 
-- The standalone UART boot message was subsequently removed; the periodic
-  heartbeat is now the UART startup/health indication.
+- The standalone UART boot message was subsequently removed; the optional
+  periodic heartbeat provides a UART health indication.
 - nReload was not jumpered during the cold-boot test. The user reports that
   holding the dongle button resets the running code.
 
 ## Current UART experiment
 
-- `src/uart.c` provides `uart_init()`, which opens/configures UART1 (debug) at
-  921600 8N1 and UART0 (CN1/data) at 9600 8N1. UART open/configuration failures
-  are logged. After either port is configured, it starts a low-priority thread
+- `src/uart.c` provides `uart_init()`, which opens/configures UART1 (debug) and
+  UART0 (CN1/data) at 9600 8N1. The boot ROM banner uses 921600 baud; this
+  application setting does not change the bootloader. UART open/configuration
+  failures are logged. After either port is configured, it starts a low-priority thread
   that sends a distinct CRLF-terminated heartbeat on each configured UART
-  immediately and then every five seconds. The UART0 heartbeat is diagnostic
+  every five seconds when enabled. The UART0 heartbeat is diagnostic
   traffic and must be removed before connecting a live Modbus RTU device.
 - The main page can enable or disable both UART heartbeats. The setting is
-  enabled on startup and is not saved across resets; changes take effect at
+  disabled on startup and is not saved across resets; changes take effect at
   the next heartbeat check, although a send already in progress may finish.
 - Passthrough experiment stages 1 (idle thread) and 2 (UART1 echo) passed
-  hardware testing. Stage 3 tested raw UART0 echo. Initial testing showed the UART0
-  heartbeat but no echo; the FTDI loopback passed and the user confirmed the
+  hardware testing. Stage 3 tested raw UART0 echo. Initial testing showed
+  the UART0 heartbeat but no echo; the FTDI loopback passed and the user confirmed the
   UART0 RX wiring had worked previously. At 9600 8N1, individual characters
   echo correctly, but a burst is garbled and 500 ms spacing was not reliable.
-  At 200 ms spacing, the logged bytes matched the
-  input but the echo was garbled; UART0 heartbeat and web sends were clean.
+  At 200 ms spacing, the logged bytes matched the input but the echo was
+  garbled; UART0 heartbeat and web sends were clean.
   A temporary 20 ms delay before each byte improved echo at 20 ms spacing and
   slower, but 10 ms spacing still garbled. The dongle has discrete RS485
   direction sensing. Buffering until a 20 ms idle gap echoed typed text but
   pasted text remained partly garbled. Real binary RTU traffic was not
   verified; the user chose to proceed to UART1-to-UART0 forwarding.
-- Stage 4 forwards raw UART1 input to UART0, without a return path or Modbus
-  processing; the user reports that one-way forwarding works in hardware.
-  UART1 runs at 921600 8N1 and UART0 at 9600 8N1. Pace requests and wait for
-  UART0 output to complete: sustained traffic can overflow buffers because
-  the UART rates differ. Disable heartbeat for testing; it re-enables on
-  reset. UART0 receive and the reverse direction remain to be tested.
+- Stage 4 forwarded raw UART1 input to UART0 without Modbus processing; the
+  user reports that one-way forwarding worked in hardware. During that test,
+  UART1 ran at 921600 8N1 and UART0 at 9600 8N1; sustained traffic could
+  overflow buffers because the UART rates differed.
+- The UART0-to-UART1-only test replaced stage 4 temporarily.
+  The user reports that forwarding works in hardware after correcting UART1
+  cabling. UART0 input was tested over RS485 at 9600 8N1 and UART1 output at
+  921600 8N1.
+- The current test forwards raw bytes in both directions using separate
+  threads; both application UARTs now use 9600 8N1. Keep heartbeat disabled
+  and test short binary RTU request/response exchanges, waiting for each
+  response before sending another request. There is no framing, flow control,
+  collision prevention or TCP support. The user reports bidirectional
+  hardware validation passed both with and without 1 ms sleeps after receive
+  timeouts.
+  UART1 is intended to be replaced by a TCP stream in later experiments.
 - The main page uses separate On/Off buttons for Relay and UART Heartbeat,
   with no button status reporting. Heartbeat buttons call
   `/uart_heartbeat?enabled=1` or `?enabled=0`.
@@ -146,28 +162,14 @@ Wi-Fi-to-serial passthrough work.
   controls UTF-8 encode the text as hexadecimal in a `hex=` query parameter;
   the firmware validates and decodes up to 90 bytes before sending them
   directly with `hfuart_send()`.
-- The OTA flashing path has been tested. UART0 web sending and the heartbeat
-  outputs still need hardware verification.
-- This confirms debug UART output only. The eventual serial passthrough should
-  use the data UART (UART0), not the debug UART (UART1). No Wi-Fi-to-serial or
-  Modbus TCP-to-RTU passthrough implementation is present yet.
+- OTA flashing, UART0 web sending, and both heartbeat outputs have been
+  observed on hardware. No Wi-Fi-to-serial or Modbus TCP-to-RTU passthrough
+  implementation is present yet.
 
 ## Next steps
 
-1. **Hardware verification**
-   - Flash `projects/build_lpxx30/HFEASY_UPGRADE.bin`.
-   - Verify 20 relay off/on cycles at boot and that the relay ends on.
-   - Check the UART1 heartbeat with a 921600-baud monitor and the UART0/CN1
-     heartbeat with a 9600-baud monitor.
-   - Open `/uart`, send a short test string to each port, and confirm it
-     appears on the corresponding UART.
-2. **Serial heartbeat verification**
-   - Confirm each configured UART receives its heartbeat line every five
-     seconds.
-   - Verify the main-page On/Off buttons stop and restart both heartbeats and
-     that restarting the device enables them again.
-   - Remove the diagnostic UART0 heartbeat before connecting a live Modbus RTU
-     device.
-3. **TCP-to-RTU passthrough**
-   - Begin the Wi-Fi/TCP-to-UART0 path for the intended Modbus TCP-to-RTU
-     gateway.
+- Exercise short binary RTU request/response exchanges and verify exact bytes.
+- Remove the diagnostic UART0 heartbeat before connecting a live Modbus RTU
+  device.
+- Explore the Wi-Fi/TCP-to-UART0 path for the intended Modbus TCP-to-RTU
+  gateway.
