@@ -134,12 +134,27 @@ Wi-Fi-to-serial passthrough work.
   921600 8N1.
 - The current test forwards raw bytes in both directions using separate
   threads; both application UARTs now use 9600 8N1. Keep heartbeat disabled
-  and test short binary RTU request/response exchanges, waiting for each
+  and use short binary RTU request/response exchanges, waiting for each
   response before sending another request. There is no framing, flow control,
   collision prevention or TCP support. The user reports bidirectional
   hardware validation passed both with and without 1 ms sleeps after receive
   timeouts.
   UART1 is intended to be replaced by a TCP stream in later experiments.
+- Modbus RTU testing used `testing/mbserver.py` with PyModbus 3.9.2 in the
+  Windows `modbuspoll` Conda environment. Both `testing/mbclient.py` and
+  Open ModScan communicated with the server first over crossed FTDI adapters,
+  then through FTDI -> dongle UART1 -> dongle RS485 -> USB-RS485 adapter.
+  The user reports both clients communicated through the dongle.
+- The simulator uses device ID 1 and 9600 8N1. Its input and holding registers
+  use zero-based addresses: 0-1 contain 111 and 222; 5000-5002 contain 2350,
+  4250 and 185; 5010-5011 contain 1 and 57920. Read these as separate ranges
+  because the intervening addresses are not defined. On the direct FTDI
+  connection, Open ModScan returned all these values using FC04. Its counters
+  later showed 149 polls and 145 valid responses; the difference is
+  unexplained. FC03 was not verified with Open ModScan.
+- Set the serial ports in the Python scripts to match the adapters in use.
+  The server currently configures COM4, although its startup message says
+  COM5; the client configures COM5. These assignments can change.
 - The main page uses separate On/Off buttons for Relay and UART Heartbeat,
   with no button status reporting. Heartbeat buttons call
   `/uart_heartbeat?enabled=1` or `?enabled=0`.
@@ -168,8 +183,9 @@ Wi-Fi-to-serial passthrough work.
 
 ## Next steps
 
-- Exercise short binary RTU request/response exchanges and verify exact bytes.
 - Remove the diagnostic UART0 heartbeat before connecting a live Modbus RTU
   device.
+- Test communication with the inverter during daylight, confirming its
+  RS485 settings, Modbus device ID and register addresses.
 - Explore the Wi-Fi/TCP-to-UART0 path for the intended Modbus TCP-to-RTU
   gateway.
