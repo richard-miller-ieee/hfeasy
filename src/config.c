@@ -196,7 +196,6 @@ static const char *main_page =
 	  "<tr><td><a href='config_gpio'>GPIO</a>"
 	  "<tr><td><a href='config_wifi'>WiFi</a>"
 	  "<tr><td><a href='config_network'>Network</a>"
-	  "<tr><td><a href='uart'>UART</a>"
 	  "<tr><td><a href='ntp'>NTP</a>"
 	  "<tr><td><a href='timer'>Timers</a>"
 	  "<tr><td><a href='status'>Status</a>"
@@ -207,10 +206,6 @@ static const char *main_page =
 	"<p>Relay: "
 	"<button type=\"button\" onclick=\"fetch('/state?sw=255')\">On</button> "
 	"<button type=\"button\" onclick=\"fetch('/state?sw=0')\">Off</button></p>"
-	"<p>UART Heartbeat: "
-	"<button type=\"button\" onclick=\"fetch('/uart_heartbeat?enabled=1')\">On</button> "
-	"<button type=\"button\" onclick=\"fetch('/uart_heartbeat?enabled=0')\">Off</button></p>"
-
 	"<hr>"
 
 	"<button type='button' onclick=\"location.href='iweb.html'\">Upgrade</button> "
@@ -224,39 +219,6 @@ static void USER_FUNC httpd_page_main(char *url, char *rsp)
 
 	log_printf("page_size=%d\r\n", strlen(rsp));
 
-}
-
-static void USER_FUNC httpd_page_uart(char *url, char *rsp)
-{
-	static const char *uart_page =
-		"<h2>UART</h2>"\
-		"<label for=\"uart1-data\">Text to send to UART1</label> "\
-		"<input id=\"uart1-data\" type=\"text\" maxlength=\"90\"> "\
-		"<button type=\"button\" onclick=\"sendToUart('uart1-data', '/uart1_send', 'uart1-status', 'UART1')\">Send to UART1</button>"\
-		"<p id=\"uart1-status\" aria-live=\"polite\"></p>"\
-		"<label for=\"uart0-data\">Text to send to UART0</label> "\
-		"<input id=\"uart0-data\" type=\"text\" maxlength=\"90\"> "\
-		"<button type=\"button\" onclick=\"sendToUart('uart0-data', '/uart0_send', 'uart0-status', 'UART0')\">Send to UART0</button>"\
-		"<p id=\"uart0-status\" aria-live=\"polite\"></p>"\
-		"<script>"\
-		"function sendToUart(inputId, endpoint, statusId, uartName) {"\
-		"var bytes = new TextEncoder().encode(document.getElementById(inputId).value);"\
-		"var status = document.getElementById(statusId);"\
-		"if (bytes.length === 0) { status.textContent = 'Enter text to send.'; return; }"\
-		"if (bytes.length > 90) { status.textContent = 'Maximum 90 UTF-8 bytes.'; return; }"\
-		"var hex = '';"\
-		"for (var i = 0; i < bytes.length; i++) {"\
-		"hex += ('0' + bytes[i].toString(16)).slice(-2);"\
-		"}"\
-		"fetch(endpoint + '?hex=' + hex)"\
-		".then(function(response) { return response.text(); })"\
-		".then(function(result) { status.textContent = result; })"\
-		".catch(function() { status.textContent = uartName + ' request failed.'; });"\
-		"}"\
-		"</script>";
-
-	snprintf(rsp, HTTPD_MAX_PAGE_SIZE, "%s%s%s",
-	         hfeasy_web_header, uart_page, hfeasy_web_footer);
 }
 
 static const char *config_page =
@@ -958,5 +920,4 @@ void USER_FUNC config_init(void)
 	httpd_add_page("/log", httpd_page_log, NULL);
 	httpd_add_page("/save", httpd_page_save, NULL);
 	httpd_add_page("/at", httpd_page_at, NULL);
-	httpd_add_page("/uart", httpd_page_uart, NULL);
 }

@@ -33,7 +33,6 @@ Wi-Fi-to-serial passthrough work.
   tracked images also records deletions in Git until restored or rebuilt.
   Successful OTA packaging removes `HFEASY.bin.lzma` and
   `HFEASY.bin.unlzma`, while retaining the serial-upload image.
-- The latest incremental WSL build succeeded with the UART heartbeat controls.
 
 ## Hardware cleanup
 
@@ -95,8 +94,8 @@ Wi-Fi-to-serial passthrough work.
   Booting - build Dec  4 2026 17:34:06
   ```
 
-- The standalone UART boot message was subsequently removed; the optional
-  periodic heartbeat provides a UART health indication.
+- The standalone UART boot message and subsequent optional periodic UART
+  heartbeat were removed.
 - nReload was not jumpered during the cold-boot test. The user reports that
   holding the dongle button resets the running code.
 
@@ -105,13 +104,8 @@ Wi-Fi-to-serial passthrough work.
 - `src/uart.c` provides `uart_init()`, which opens/configures UART1 (debug) and
   UART0 (CN1/data) at 9600 8N1. The boot ROM banner uses 921600 baud; this
   application setting does not change the bootloader. UART open/configuration
-  failures are logged. After either port is configured, it starts a low-priority thread
-  that sends a distinct CRLF-terminated heartbeat on each configured UART
-  every five seconds when enabled. The UART0 heartbeat is diagnostic
-  traffic and must be removed before connecting a live Modbus RTU device.
-- The main page can enable or disable both UART heartbeats. The setting is
-  disabled on startup and is not saved across resets; changes take effect at
-  the next heartbeat check, although a send already in progress may finish.
+  failures are logged. The diagnostic UART heartbeat thread, web controls
+  and endpoint have been removed.
 - Passthrough experiment stages 1 (idle thread) and 2 (UART1 echo) passed
   hardware testing. Stage 3 tested raw UART0 echo. Initial testing showed
   the UART0 heartbeat but no echo; the FTDI loopback passed and the user confirmed the
@@ -133,8 +127,8 @@ Wi-Fi-to-serial passthrough work.
   cabling. UART0 input was tested over RS485 at 9600 8N1 and UART1 output at
   921600 8N1.
 - The previous test forwarded raw bytes in both directions using separate
-  threads; both application UARTs now use 9600 8N1. Keep heartbeat disabled
-  and use short binary RTU request/response exchanges, waiting for each
+  threads; both application UARTs now use 9600 8N1. Use short binary RTU
+  request/response exchanges, waiting for each
   response before sending another request. There is no framing, flow control,
   collision prevention or TCP support in that test. The user reports bidirectional
   hardware validation passed both with and without 1 ms sleeps after receive
@@ -154,32 +148,20 @@ Wi-Fi-to-serial passthrough work.
   unexplained. FC03 was not verified with Open ModScan.
 - Supply serial ports as command-line arguments, for example
   `python testing/mbserver.py COM4` and `python testing/mbclient.py COM5 0 2`.
-  The client arguments after the port are the zero-based register address and
-  count. The port assignments can change.
-- The main page uses separate On/Off buttons for Relay and UART Heartbeat,
-  with no button status reporting. Heartbeat buttons call
-  `/uart_heartbeat?enabled=1` or `?enabled=0`.
+  The serial client reads input registers (FC04); arguments after the port are
+  the zero-based register address and count. The port assignments can change.
+- The main page uses separate Relay On/Off buttons, with no button status
+  reporting.
 - The main page's Upgrade button links to the SDK's `/iweb.html` on port 80.
   An experimental port-8080 update page was removed. Its upload to `/` appeared
   to succeed but did not flash firmware; posting to the SDK's
   `/data_success.html` endpoint was not verified through that page.
 - `src/app_main.c` calls `uart_init()` before starting the TCP listener,
-  then logs the SDK version and build timestamp. The heartbeat thread replaces
-  the former UART boot messages.
-- The `/uart` page has a text input and a **Send to UART1** button. It submits
-  UTF-8 text (up to 90 bytes) to `/uart1_send`; the callback sends the exact
-  bytes through UART1 and displays the send result. It does not append a
-  newline.
-- The same page now has a separate text input and **Send to UART0** button.
-  It sends the entered UTF-8 bytes (up to 90 bytes) through `/uart0_send`,
-  using UART0 at 9600 baud, with the result shown on the page. Neither UART
-  send action appends a newline.
-- UART1's endpoint is `/uart1_send` (renamed from `/uart_send`). Both web
-  controls UTF-8 encode the text as hexadecimal in a `hex=` query parameter;
-  the firmware validates and decodes up to 90 bytes before sending them
-  directly with `hfuart_send()`.
-- OTA flashing, UART0 web sending, and both heartbeat outputs have been
-  observed on hardware. Modbus TCP-to-RTU conversion is not implemented.
+  then logs the SDK version and build timestamp.
+- The diagnostic UART text-send page and its UART0/UART1 HTTP endpoints have
+  been removed. UART0 remains available to the raw TCP bridge.
+- OTA flashing and the former UART0 web sending were observed on hardware.
+  Modbus TCP-to-RTU conversion is not implemented.
 
 ## TCP listener experiment
 
@@ -194,23 +176,25 @@ Wi-Fi-to-serial passthrough work.
   affected connection. The user reports that ASCII forwarding passed in both
   directions between PuTTY and Tera Term via the dongle and USB-RS485 adapter.
   The user also reports successful binary Modbus RTU testing over raw TCP.
-- `testing/mbclient-rtu-over-tcp.py` uses PyModbus 3.9.2 to send FC03
-  requests for device 1 as RTU frames over raw TCP. For example, run
+- `testing/mbclient-rtu-over-tcp.py` uses PyModbus 3.9.2 to send FC04
+  input-register requests for device 1 as RTU frames over raw TCP. For example, run
   `python testing/mbclient-rtu-over-tcp.py 192.168.0.120 4001 0 2` in the
   `modbuspoll` Conda environment with `testing/mbserver.py COM4` running on
-  the USB-RS485 adapter. The expected result is `[111, 222]`; the user reports
-  that the end-to-end hardware test passed.
+  the USB-RS485 adapter. The expected result is `[111, 222]`. The earlier
+  FC03 client passed the end-to-end hardware test with the simulator.
+- Open ModScan successfully read inverter input register 3000 using FC04,
+  zero-based addressing and device ID 1. The earlier FC03 TCP client request
+  for address 3001 received exception 02 (illegal data address). The user
+  reports the updated FC04 TCP client successfully read the inverter.
 - To test, connect a raw TCP client to the dongle's IP address on port 4001
-  and exchange short ASCII text with the RS485 adapter at UART0. Keep the
-  heartbeat disabled and avoid other UART0 sends during the test.
+  and exchange short ASCII text with the RS485 adapter at UART0. Avoid other
+  UART0 sends during the test.
   The listener is unauthenticated and is intended for a trusted development
   network only.
 
 ## Next steps
 
 - Consider a virtual COM port for Open ModScan testing over the raw TCP bridge.
-- Remove the diagnostic UART0 heartbeat before connecting a live Modbus RTU
-  device.
 - Test communication with the inverter during daylight, confirming its
   RS485 settings, Modbus device ID and register addresses.
 - Explore the Wi-Fi/TCP-to-UART0 path for the intended Modbus TCP-to-RTU

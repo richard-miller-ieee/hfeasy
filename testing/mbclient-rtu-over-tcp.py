@@ -15,7 +15,7 @@ if not client.connect():
     raise SystemExit(f"Failed to connect to {args.host}:{args.port}.")
 
 try:
-    response = client.read_holding_registers(address=args.address, count=args.count, slave=1)
+    response = client.read_input_registers(address=args.address, count=args.count, slave=1)
     if response.isError():
         raise SystemExit(f"Modbus request failed: {response}")
     print(response.registers)

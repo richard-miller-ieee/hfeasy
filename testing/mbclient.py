@@ -10,6 +10,6 @@ args = parser.parse_args()
 
 client = ModbusSerialClient(port=args.com_port, baudrate=9600, bytesize=8, parity="N", stopbits=1)
 if client.connect():
-    response = client.read_holding_registers(address=args.address, count=args.count, slave=1)
+    response = client.read_input_registers(address=args.address, count=args.count, slave=1)
     print(response.registers if not response.isError() else response)
     client.close()
