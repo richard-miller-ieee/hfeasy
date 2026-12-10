@@ -14,10 +14,8 @@
 
 #include "gpio.h"
 #include "httpd.h"
-#include "mqttcli.h"
-#include "timer.h"
 #include "config.h"
-#include "relay.h"
+#include "led.h"
 #include "network.h"
 #include "uart.h"
 
@@ -33,9 +31,7 @@ enum {
 	HFTIMER_ID_RESET,
 	HFTIMER_ID_RESERVED_4,
 	HFTIMER_ID_RESERVED_5,
-	HFTIMER_ID_RESERVED_2,
-	HFTIMER_ID_UP,
-	HFTIMER_ID_DN
+	HFTIMER_ID_RESERVED_2
 };
 
 #endif

@@ -165,7 +165,7 @@ int hf_gpio_fid_to_pid_map_table[HFM_MAX_FUNC_CODE]=
 	
 	HFM_NOPIN,		/* reserved GPIO config slot 0 */
 	HFM_NOPIN,		/* reserved GPIO config slot 1 */
-	HFM_NOPIN,		/* relay */
+	HFM_NOPIN,		/* led */
 	HFM_NOPIN,		/* push button */
 	HFM_NOPIN,		/* toggle button */
 	HFM_NOPIN,		/* reserved GPIO config slot 5 */
@@ -265,7 +265,7 @@ int hf_gpio_fid_to_pid_map_table[HFM_MAX_FUNC_CODE]=
 	
 	HFM_NOPIN,		/* reserved GPIO config slot 0 */
 	HFM_NOPIN,		/* reserved GPIO config slot 1 */
-	HFM_NOPIN,		/* relay */
+	HFM_NOPIN,		/* led */
 	HFM_NOPIN,		/* push button */
 	HFM_NOPIN,		/* toggle button */
 	HFM_NOPIN,		/* reserved GPIO config slot 5 */
@@ -305,20 +305,20 @@ static void USER_FUNC switch_state_page(char *url, char *rsp)
 	char val[20];
 	int ret;
 
-	if (state->func_state & FUNC_RELAY) {
+	if (state->func_state & FUNC_LED) {
 		ret = httpd_arg_find(url, "sw", val);
 		if (ret != 1) { 
 			strcpy(val, "none");
 		} else {
-			/* set relay */
+			/* set led */
 			if (atoi(val) > 0)
-				relay_set(1, RELAY_SRC_HTTP);
+				led_set(1, LED_SRC_HTTP);
 			else
-				relay_set(0, RELAY_SRC_HTTP);
+				led_set(0, LED_SRC_HTTP);
 		}
 
-		sprintf(rsp, "{ \"set\": \"%s\", \"relay_status\": \"%d\" }", val, state->relay_state);
-		//u_printf("ret=%d, sw='%s' relay_state=%d\r\n", ret, val, state->relay_state);
+		sprintf(rsp, "{ \"set\": \"%s\", \"led_status\": \"%d\" }", val, state->led_state);
+		//u_printf("ret=%d, sw='%s' led_state=%d\r\n", ret, val, state->led_state);
 	}
 }
 
@@ -392,7 +392,7 @@ static void USER_FUNC debounce_timer_handler(hftimer_handle_t timer)
 		if (prev_sw_state == sw_state)
 			return;
 			
-		relay_set(RELAY_TOGGLE, RELAY_SRC_SWITCH);
+		led_set(LED_TOGGLE, LED_SRC_SWITCH);
 		prev_sw_state = sw_state;
 		
 		if (recovery_counter++ == 0) {
@@ -417,9 +417,9 @@ static void USER_FUNC switch_irqhandler_push(uint32_t arg1, uint32_t arg2)
 
 	if (key_counter == 0) {
 		key_counter++;
-		if (state->func_state & FUNC_RELAY)
+		if (state->func_state & FUNC_LED)
 			irq_flag |= 2;
-			//relay_set(RELAY_TOGGLE, RELAY_SRC_SWITCH);
+			//led_set(LED_TOGGLE, LED_SRC_SWITCH);
 
 	}
 	irq_flag |= 1;//hftimer_start(debounce_timer);
@@ -434,7 +434,7 @@ void button_handler(void)
 			irq_flag &= ~1;
 		}
 		if (irq_flag & 2) {
-			relay_set(RELAY_TOGGLE, RELAY_SRC_SWITCH);
+			led_set(LED_TOGGLE, LED_SRC_SWITCH);
 			irq_flag &= ~2;
 		}
 		msleep(1);

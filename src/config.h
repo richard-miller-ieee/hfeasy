@@ -30,16 +30,16 @@ struct hfeasy_config {
 	/* config version */
 	uint8_t		ver;
 	
-	/* mqtt server */
-	char      mqtt_server_hostname[50];
-	uint16_t  mqtt_server_port;
-	char      mqtt_server_user[30];
-	char      mqtt_server_pass[30];
-	char      mqtt_topic[30];
-	char      mqtt_full_topic[50];
-	uint8_t   mqtt_qos;
-	char      mqtt_on_value[10];
-	char      mqtt_off_value[10];
+	/* Reserved legacy MQTT settings preserve the flash configuration layout. */
+	char      reserved_mqtt_server_hostname[50];
+	uint16_t  reserved_mqtt_server_port;
+	char      reserved_mqtt_server_user[30];
+	char      reserved_mqtt_server_pass[30];
+	char      reserved_mqtt_topic[30];
+	char      reserved_mqtt_full_topic[50];
+	uint8_t   reserved_mqtt_qos;
+	char      reserved_mqtt_on_value[10];
+	char      reserved_mqtt_off_value[10];
 	
 	/* module */
 	char      friendly_name[50];
@@ -54,40 +54,32 @@ struct hfeasy_config {
 	uint32_t  debounce_time;
 	uint8_t   recovery_count; 
 	
-	/* timers */
-	int       tz;
-	time_t    countdown[2];
-	char      cron[100];
+	/* Reserved legacy time settings preserve the flash configuration layout. */
+	int       reserved_ntp_tz;
+	time_t    reserved_countdown[2];
+	char      reserved_cron[100];
 	
-	uint8_t   pwron_state;
+	uint8_t   reserved_legacy_state;
 };
 
 struct hfeasy_state {
-	uint8_t has_ip;
-	uint8_t mqtt_ready;
 	uint32_t reset_reason;
 	
-	uint8_t	relay_state;
-	uint8_t relay_modifier;
+	uint8_t	led_state;
+	uint8_t led_modifier;
 
-	char mac_addr[6];
-	char mac_addr_s[6*2+1];
-	
-	time_t	countdown[2];
-	
 	uint16_t func_state;
 	
 	struct hfeasy_config cfg;
 	
 	char module_name[30];
 
-	struct hfeasy_timer *timers;
 };
 
 #define HTTPD_AUTH  0x01
 #define HTTPD_CORS  0x02
 
-#define FUNC_RELAY     0x0002
+#define FUNC_LED     0x0002
 #define FUNC_BTN_PUSH  0x0004
 #define FUNC_BTN_TOG   0x0008
 

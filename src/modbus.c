@@ -81,7 +81,7 @@ static int tcp_read_request(int fd, uint8_t *request)
 	}
 	if (tcp_read_remaining(fd, request + 7, length - 1, start) < 0)
 		return -1;
-	relay_set(RELAY_TOGGLE, RELAY_SRC_MODBUS);
+	set_led_pin(LED_ON);
 	return length + 6;
 }
 
@@ -97,7 +97,7 @@ static int tcp_send_all(int fd, const uint8_t *data, int length)
 		}
 		offset += sent;
 	}
-	relay_set(RELAY_TOGGLE, RELAY_SRC_MODBUS);
+	set_led_pin(LED_OFF);
 	return 0;
 }
 

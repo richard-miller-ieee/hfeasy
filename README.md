@@ -7,7 +7,6 @@ You can contribute to this project by:
 - Sending beer money to Revolut tag [@ljalves](http://revolut.me/ljalves) (or click)
 
 # Implemented Features:
-* MQTT client
 * HTTP config, control and status webpages
 
 After flashing hfeasy, open web page:
@@ -16,8 +15,6 @@ After flashing hfeasy, open web page:
   * status: http://\<deviceip\>/state
   * on: http://\<deviceip\>/state?sw=1
   * off: http://\<deviceip\>/state?sw=0
-* Timers:
-  * http://\<deviceip\>/timer
 
 # Recovery mode
   * The device will reset config options and change to AP mode so that you can re-configure it.
@@ -49,14 +46,14 @@ After flashing hfeasy, open web page:
 * [Old download place](https://drive.google.com/open?id=1HWl-QiYM2u8lW9TAv1M6Kr9DPkj1_wRG)
 * hfeasy 0v7
   * Changes:
-    * MQTT fixes: Publish state when sub and pub topics are different
+    * MQTT fixes: Publish state when sub and pub topics are different (MQTT has since been removed)
 * hfeasy 0v6
   * Changes:
     * Added WiFi LED config option; standalone LED support was later removed.
     * US wall dimmer support was added; it has since been removed from this firmware.
 * hfeasy 0v5
   * Changes:
-    * Due to limited webpage size, config was split in 2 pages (/config and /config_mqtt)
+    * Due to limited webpage size, config was split in 2 pages (/config and /config_mqtt); MQTT has since been removed.
     * Added "HTTP auth" config option (sets authentication ON for all webpages)
     * Increased switch debounce time (should fix random turn ons/offs)
     * /state webpage changed to JSON format - if your setup parses the previous webpage output, you need to change it.
@@ -69,7 +66,7 @@ After flashing hfeasy, open web page:
   * Changes:
     * Added MQTT QoS setting
     * Added module hostname setting
-    * Added on/off countdown timers (http://\<ip\>/timer)
+    * Added on/off countdown timers; timer support has since been removed.
 * hfeasy 0v2
   * Changes:
     * Added MQTT authentication
@@ -95,5 +92,4 @@ The user/pass defaults to admin/admin.
 If you upgrade to the latest official firmware, the user/pass is changed to admin/Lumlink@100
 
 # TODO
-* Add dayly/weekly timers (configurable by webpage)
 * ... and suggestions are welcome (open an issue)

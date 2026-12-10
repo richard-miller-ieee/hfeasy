@@ -42,19 +42,17 @@ int USER_FUNC app_main(void)
 	config_init();
 	network_init();
 	hfeasy_gpio_init();
-	relay_init();
-	timer_init();
+	led_init();
 	httpd_init();
-	mqttcli_init();
 	uart_init();
 
 	for (int i = 0; i < 20; i++) {
-		set_relay_pin(RELAY_OFF);
+		set_led_pin(LED_OFF);
 		msleep(100);
-		set_relay_pin(RELAY_ON);
+		set_led_pin(LED_ON);
 		msleep(100);
 	}
-	relay_set(RELAY_ON, RELAY_SRC_POWERON);
+	led_set(LED_ON, LED_SRC_POWERON);
 	modbus_init();
 
 	log_printf("sdk version(%s) build timestamp %s", hfsys_get_sdk_version(), BUILD_TIMESTAMP);

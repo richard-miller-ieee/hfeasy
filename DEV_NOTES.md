@@ -40,17 +40,34 @@ Wi-Fi-to-serial passthrough work.
 - Dimmer and software-I²C support, plus standalone LED support, were removed
   and committed as `8c269aa`. The three Keil project files were also deleted
   and remain deleted.
-- The relay control remains. Its hardware indicator is part of the relay, not
-  a standalone LED. Legacy config, GPIO, and timer slots remain reserved to
-  avoid shifting stored IDs/layout.
-- The post-cleanup LPB130 build succeeded. The rebuilt application archive
-  contains no standalone LED, dimmer, or software-I²C objects or symbols.
+- The output previously identified as a relay is connected to an LED; there is
+  no physical relay. Its GPIO slot and polarity setting are unchanged. The
+  user reports successful hardware validation after the LED rename.
+- The earlier post-cleanup LPB130 build succeeded without the removed standalone
+  LED, dimmer, or software-I²C drivers.
+- Countdown and cron output timers, their web page and status display were
+  removed. Legacy countdown and cron storage remains reserved to preserve
+  existing configuration layout. Internal reboot, debounce and recovery
+  timers remain available.
+- The NTP settings page and application time display were removed. The
+  timezone field remains reserved for flash compatibility; existing SDK NTP
+  settings are not changed by this removal.
+- MQTT client, output control and publishing, discovery, configuration page,
+  and status display were removed. The legacy MQTT settings slots remain
+  reserved to preserve existing flash configuration layout.
+- The user reports successful hardware validation of the timer, MQTT and NTP
+  cleanup.
+- The saved LED power-on setting and its configuration control were removed.
+  Its flash slot remains reserved for compatibility. LED initialization now
+  starts off, independently of any old saved value. The obsolete LED deinit
+  function and inactive reconfiguration blocks were also removed; the user
+  reports successful hardware validation.
 - Removed unused commented-out log and HTTP dispatch code and the `/hf`
   redirect registration. The HTTP page table reserves a terminating slot
   for its registered callbacks.
-- After initialization, the relay pin cycles off/on 20 times, with 100 ms per
-  state, and ends on. This operates the connected load. The final state is
-  synchronized and published before the Modbus listener starts. Other relay
+- After initialization, the LED pin cycles off/on 20 times, with 100 ms per
+  state, and ends on. The final state is synchronized before the Modbus
+  listener starts. Other LED
   commands are allowed during the sequence and may be overridden.
 
 ## Potential LPB130-only source cleanup
@@ -58,7 +75,7 @@ Wi-Fi-to-serial passthrough work.
 - Supporting only the current LPB130/LPx30 device could remove roughly a
   couple hundred lines of legacy LPB100/LPT100 conditional source, mainly
   platform GPIO mappings and device configuration/UI branches in `src/gpio.c`
-  and `src/config.c`, plus small LPXX00 time adjustments in `src/timer.c`.
+  and `src/config.c`.
 - `src/httpd.c` has no device-specific conditional code; its `#if 1` is
   unconditional.
 - This would primarily simplify the source, not shrink the firmware: the
@@ -150,7 +167,7 @@ Wi-Fi-to-serial passthrough work.
   `python testing/mbserver.py COM4` and `python testing/mbclient.py COM5 0 2`.
   The serial client reads input registers (FC04); arguments after the port are
   the zero-based register address and count. The port assignments can change.
-- The main page uses separate Relay On/Off buttons, with no button status
+- The main page uses separate LED On/Off buttons, with no button status
   reporting.
 - The main page's Upgrade button links to the SDK's `/iweb.html` on port 80.
   An experimental port-8080 update page was removed. Its upload to `/` appeared
@@ -202,10 +219,11 @@ Wi-Fi-to-serial passthrough work.
   gateway: device ID 1, FC04, zero-based address 3000, count 20, with 67
   valid responses from 67 polls. The listener is unauthenticated and intended
   for a trusted network only.
-- Each complete Modbus TCP request and successfully sent response toggles the
-  relay, including exception responses. This also switches any connected load
-  and publishes the relay state over MQTT when connected. Fast exchanges may
-  produce a brief indication. The user reports successful hardware testing.
+- Each complete Modbus TCP request turns the LED pin on; each successfully
+  sent response, including an exception, turns it off. A failed send leaves
+  the pin on. These direct pin changes do not update the reported LED state;
+  fast exchanges may produce a brief indication.
+- The `/state` JSON response uses `led_status` instead of `relay_status`.
 - Host-side protocol tests can be run in WSL with the command in
   `testing/modbus_proxy_test.c`.
 

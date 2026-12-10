@@ -14,24 +14,24 @@
 #define USER_FUNC
 #define HF_SUCCESS 0
 #define HFTHREAD_PRIORITIES_LOW 1
-#define RELAY_TOGGLE 2
-#define RELAY_SRC_MODBUS 4
+#define LED_OFF 0
+#define LED_ON 1
 #define sin_len sin_zero[0]
 typedef void (*PHFTHREAD_START_ROUTINE)(void *);
 
 static uint32_t now_ms;
 static uint8_t uart_sent[8], uart_reply[255];
 static int uart_sent_length, uart_reply_length, uart_reply_offset;
-static int relay_toggles, sends_before_failure = -1;
+static int led_updates, led_pin = -1, sends_before_failure = -1;
 
 static uint32_t hfsys_get_time(void) { return now_ms; }
 static void log_printf(const char *format, ...) { (void)format; }
 static void msleep(int ms) { now_ms += ms; }
 static void hfthread_destroy(void *thread) { (void)thread; }
-static void relay_set(uint8_t action, uint8_t source)
+static void set_led_pin(uint8_t state)
 {
-	assert(action == RELAY_TOGGLE && source == RELAY_SRC_MODBUS);
-	relay_toggles++;
+	led_pin = state;
+	led_updates++;
 }
 static int hfthread_create(PHFTHREAD_START_ROUTINE routine, const char *name,
                            int stack, void *arg, int priority, void *thread, void *buffer)
@@ -102,15 +102,15 @@ static void exchange(const uint8_t *input, int input_length,
                      const uint8_t *expected, int expected_length)
 {
 	uint8_t request[260], actual[260];
-	int sockets[2], length, offset = 0, received, initial_toggles = relay_toggles;
+	int sockets[2], length, offset = 0, received, initial_updates = led_updates;
 
 	assert(socketpair(AF_UNIX, SOCK_STREAM, 0, sockets) == 0);
 	assert(send(sockets[0], input, input_length, 0) == input_length);
 	length = tcp_read_request(sockets[1], request);
 	assert(length == input_length);
-	assert(relay_toggles == initial_toggles + 1);
+	assert(led_updates == initial_updates + 1 && led_pin == LED_ON);
 	assert(modbus_process(sockets[1], request, length) == 0);
-	assert(relay_toggles == initial_toggles + 2);
+	assert(led_updates == initial_updates + 2 && led_pin == LED_OFF);
 	while (offset < expected_length) {
 		received = (int)recv(sockets[0], actual + offset, expected_length - offset, 0);
 		assert(received > 0);
@@ -220,16 +220,17 @@ int main(void)
 	memcpy(modified, request, sizeof(modified));
 	modified[3] = 1;
 	assert(send(sockets[0], modified, sizeof(modified), 0) == sizeof(modified));
-	i = relay_toggles;
+	i = led_updates;
 	assert(tcp_read_request(sockets[1], buffer) == -1);
-	assert(relay_toggles == i);
+	assert(led_updates == i);
 	close(sockets[0]); close(sockets[1]);
 
 	assert(socketpair(AF_UNIX, SOCK_STREAM, 0, sockets) == 0);
 	sends_before_failure = 1;
-	i = relay_toggles;
+	led_pin = LED_ON;
+	i = led_updates;
 	assert(tcp_send_all(sockets[1], request, sizeof(request)) == -1);
-	assert(relay_toggles == i);
+	assert(led_updates == i && led_pin == LED_ON);
 	sends_before_failure = -1;
 	close(sockets[0]); close(sockets[1]);
 

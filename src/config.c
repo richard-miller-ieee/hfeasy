@@ -35,7 +35,7 @@ static char standard_web_footer[128];
 
 #if defined(__LPXX00__)
 
-/* reserved outputs 0-1, relay, push/toggle buttons, reserved GPIO slots 5-9, module type, flags */
+/* reserved outputs 0-1, led, push/toggle buttons, reserved GPIO slots 5-9, module type, flags */
 const int gpio_default_config[DEVICE_END - 1][CONFIG_GPIO_CONFIG + 1]	= 
 {
 	/* wall socket module */
@@ -62,7 +62,7 @@ const int gpio_default_config[DEVICE_END - 1][CONFIG_GPIO_CONFIG + 1]	=
 
 #elif defined(__LPXX30__)
 
-/* reserved outputs 0-1, relay, push/toggle buttons, reserved GPIO slots 5-9, module type, flags */
+/* reserved outputs 0-1, led, push/toggle buttons, reserved GPIO slots 5-9, module type, flags */
 const int gpio_default_config[DEVICE_END - 1][CONFIG_GPIO_CONFIG + 1]	= 
 {
 	/* plug */
@@ -153,7 +153,6 @@ static void USER_FUNC httpd_page_at(char *url, char *rsp)
 	sprintf(rsp, at_page, HFEASY_VERSION_MAJOR, HFEASY_VERSION_MINOR, tmp, ans);
 }
 
-
 #if 0
 static const char *firmware_page =
 	"<!DOCTYPE html><html><head><title>HFeasy v%d.%d</title><link rel=\"stylesheet\" href=\"/styles.css\"></head><body>"\
@@ -192,18 +191,15 @@ const char *hfeasy_web_footer = standard_web_footer;
 static const char *main_page =
 	"<table><tr>"
 	  "<tr><td><a href='config'>Device</a>"
-	  "<tr><td><a href='config_mqtt'>MQTT</a>"
 	  "<tr><td><a href='config_gpio'>GPIO</a>"
 	  "<tr><td><a href='config_wifi'>WiFi</a>"
 	  "<tr><td><a href='config_network'>Network</a>"
-	  "<tr><td><a href='ntp'>NTP</a>"
-	  "<tr><td><a href='timer'>Timers</a>"
 	  "<tr><td><a href='status'>Status</a>"
 	  "<tr><td><a href='log'>Logs</a>"
 	"</table>"
 
 	"<hr>"
-	"<p>Relay: "
+	"<p>LED: "
 	"<button type=\"button\" onclick=\"fetch('/state?sw=255')\">On</button> "
 	"<button type=\"button\" onclick=\"fetch('/state?sw=0')\">Off</button></p>"
 	"<hr>"
@@ -243,7 +239,6 @@ static const char *config_page =
 	"<tr><td>Module name (id)<td><input type=\"text\" name=\"mn\" value=\"%s\">"\
 	"<tr><td>HTTP auth<td><input type=\"checkbox\" name=\"auth\" value=\"1\" %s>"\
 	"<tr><td>Enable CORS:*<td><input type=\"checkbox\" name=\"cors\" value=\"1\" %s>"\
-	"<tr><td>Power on state<td><input type=\"text\" name=\"pwron\" value=\"%d\"> (0=off, >0=on)"\
 	"</table><input type=\"submit\" value=\"Apply\"></form>"\
 	"<br>Note: After changing device and/or after setting custom gpio's, save to flash and reboot"\
 	"%s";
@@ -264,20 +259,10 @@ static void USER_FUNC httpd_page_config(char *url, char *rsp)
 			state.cfg.device = DEVICE_CUSTOM;
 #endif
 	
-#ifdef __LPXX00__1
-		relay_deinit();
-		gpio_deinit();
-#endif
-
 		/* apply device default gpio config */
 		if (state.cfg.device > DEVICE_CUSTOM) {
 			memcpy(state.cfg.gpio_config, gpio_default_config[state.cfg.device - 1], sizeof(state.cfg.gpio_config));
 		}
-
-#ifdef __LPXX00__1
-		hfeasy_gpio_init();
-		relay_init();
-#endif
 
 	}
 	
@@ -301,11 +286,6 @@ static void USER_FUNC httpd_page_config(char *url, char *rsp)
 			strcpy(state.module_name, tmp);
 	}
 
-	ret = httpd_arg_find(url, "pwron", tmp);
-	if (ret > 0) {
-		state.cfg.pwron_state = atoi(tmp);
-	}
-	
 	snprintf(rsp, HTTPD_MAX_PAGE_SIZE, config_page, hfeasy_web_header,
 		state.cfg.device == 0 ? "selected" : "",
 		state.cfg.device == 1 ? "selected" : "",
@@ -319,84 +299,12 @@ static void USER_FUNC httpd_page_config(char *url, char *rsp)
 		state.cfg.friendly_name, state.module_name,
 		state.cfg.httpd_settings & HTTPD_AUTH ? "checked" : "",
 		state.cfg.httpd_settings & HTTPD_CORS ? "checked" : "",
-		(int)state.cfg.pwron_state,
 		hfeasy_web_footer
 	);
 
 	//log_printf("page_size=%d\r\n", strlen(rsp));
 }
 
-
-static const char *config_page_mqtt =
-	"%s"\
-	"<h2>MQTT configuration</h2>"\
-	"<form action=\"/config_mqtt\" method=\"GET\"><table>"\
-	"<TH colspan=\"2\">MQTT client"\
-	"<TR><TD>Server IP<TD><input type=\"text\" name=\"host\" value=\"%s\">"\
-	"<TR><TD>Server port (0=disabled)<TD><input type=\"text\" name=\"port\" value=\"%d\">"\
-	"<TR><TD>Username<TD><input type=\"text\" name=\"user\" value=\"%s\">"\
-	"<TR><TD>Password<TD><input type=\"password\" name=\"pass\" value=\"%s\">"\
-	"<TR><TD>Topic (%%topic%%)<TD><input type=\"text\" name=\"topic\" value=\"%s\">"\
-	"<TR><TD>Full topic<TD><input type=\"text\" name=\"full_topic\" value=\"%s\">"\
-	"<TR><TD>QOS<TD><input type=\"text\" name=\"qos\" value=\"%d\">"\
-	"<TR><TD>ON value<TD><input type=\"text\" name=\"on_val\" value=\"%s\">"\
-	"<TR><TD>OFF value<TD><input type=\"text\" name=\"off_val\" value=\"%s\">"\
-	"</table><input type=\"submit\" value=\"Apply\"></form>"\
-	"%s";
-
-static void USER_FUNC httpd_page_config_mqtt(char *url, char *rsp)
-{
-	char tmp[50];
-	int ret;
-	
-	ret = httpd_arg_find(url, "host", tmp);
-	if (ret > 0)
-		strcpy(state.cfg.mqtt_server_hostname, tmp);
-	
-	ret = httpd_arg_find(url, "port", tmp);
-	if (ret > 0) {
-		state.cfg.mqtt_server_port = atoi(tmp);
-		if (state.cfg.mqtt_server_port == 0)
-			state.mqtt_ready = 0;
-	}
-	
-	ret = httpd_arg_find(url, "user", tmp);
-	if (ret > 0)
-		strcpy(state.cfg.mqtt_server_user, tmp);
-
-	ret = httpd_arg_find(url, "pass", tmp);
-	if (ret > 0)
-		strcpy(state.cfg.mqtt_server_pass, tmp);
-
-	ret = httpd_arg_find(url, "topic", tmp);
-	if (ret > 0)
-		strcpy(state.cfg.mqtt_topic, tmp);
-		
-	ret = httpd_arg_find(url, "full_topic", tmp);
-	if (ret > 0)
-		strcpy(state.cfg.mqtt_full_topic, tmp);
-
-	ret = httpd_arg_find(url, "qos", tmp);
-	if (ret > 0)
-		state.cfg.mqtt_qos = atoi(tmp);
-	
-	ret = httpd_arg_find(url, "on_val", tmp);
-	if (ret > 0)
-		strcpy(state.cfg.mqtt_on_value, tmp);
-
-	ret = httpd_arg_find(url, "off_val", tmp);
-	if (ret > 0)
-		strcpy(state.cfg.mqtt_off_value, tmp);
-	
-	snprintf(rsp, HTTPD_MAX_PAGE_SIZE, config_page_mqtt, hfeasy_web_header,
-					state.cfg.mqtt_server_hostname, state.cfg.mqtt_server_port,
-					state.cfg.mqtt_server_user, state.cfg.mqtt_server_pass,
-					state.cfg.mqtt_topic, state.cfg.mqtt_full_topic, state.cfg.mqtt_qos,
-					state.cfg.mqtt_on_value, state.cfg.mqtt_off_value,
-					hfeasy_web_footer);
-
-	u_printf("page_size=%d\r\n", strlen(rsp));
-}
 
 static const char *config_page_gpio =
 	"%s"\
@@ -413,7 +321,7 @@ static const char *config_page_gpio =
 	"</table>"\
 	"<br>"\
 	"<table><tr><th>Function<th>Pin nr (0=disabled)"\
-	"<TR><TD>Relay<TD><input %s type=\"text\" name=\"f2\" value=\"%d\"> Active low:<input %s type=\"checkbox\" name=\"inv_relay\" value=\"1\" %s>"\
+	"<TR><TD>LED<TD><input %s type=\"text\" name=\"f2\" value=\"%d\"> Active low:<input %s type=\"checkbox\" name=\"inv_led\" value=\"1\" %s>"\
 	"<TR><TD>Button (push)<TD><input %s type=\"text\" name=\"f3\" value=\"%d\">"\
 	"<TR><TD>Button (toggle)<TD><input %s type=\"text\" name=\"f4\" value=\"%d\">"\
 	"</table><input %s type=\"submit\" value=\"Apply\"></form>"\
@@ -434,11 +342,6 @@ static void USER_FUNC httpd_page_config_gpio(char *url, char *rsp)
 		ret = httpd_arg_find(url, "hfmod", tmp);
 		if (ret > 0) {
 
-#ifdef __LPXX00__1
-			relay_deinit();
-			gpio_deinit();
-#endif
-			
 			state.cfg.gpio_config[CONFIG_GPIO_MODULE] = atoi(tmp);
 		
 			for (i = 0; i < CONFIG_GPIO_MODULE; i++) {
@@ -451,17 +354,12 @@ static void USER_FUNC httpd_page_config_gpio(char *url, char *rsp)
 					state.cfg.gpio_config[i] = atoi(tmp);
 			}
 
-			state.cfg.gpio_config[CONFIG_GPIO_CONFIG] &= ~GPIO_INV_RELAY;
-			ret = httpd_arg_find(url, "inv_relay", tmp);
+			state.cfg.gpio_config[CONFIG_GPIO_CONFIG] &= ~GPIO_INV_LED;
+			ret = httpd_arg_find(url, "inv_led", tmp);
 			if (ret > 0) {
 				if (tmp[0] == '1')
-					state.cfg.gpio_config[CONFIG_GPIO_CONFIG] |= GPIO_INV_RELAY;
+					state.cfg.gpio_config[CONFIG_GPIO_CONFIG] |= GPIO_INV_LED;
 			}
-
-#ifdef __LPXX00__1
-			hfeasy_gpio_init();
-			relay_init();
-#endif
 
 		}
 
@@ -505,7 +403,7 @@ static void USER_FUNC httpd_page_config_gpio(char *url, char *rsp)
 #endif
 		/* gpios*/
 		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled", state.cfg.gpio_config[2],
-		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled", state.cfg.gpio_config[CONFIG_GPIO_CONFIG] & GPIO_INV_RELAY ? "checked": "",
+		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled", state.cfg.gpio_config[CONFIG_GPIO_CONFIG] & GPIO_INV_LED ? "checked": "",
 		
 		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled", state.cfg.gpio_config[3],
 		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled", state.cfg.gpio_config[4],
@@ -555,61 +453,24 @@ static const char *status_page =
 	"Uptime: %s"\
 	"<hr>"\
 	"<h2>GPIO status</h2><br>"\
-	"Switch: %s<br>Relay: %s, last changed by: %s, publish: %d, action: %d"\
-	"<hr>"\
-	"<h2>Timer status</h2><br>"\
-	"Countdown (turn OFF): %s<br>"\
-	"Countdown (turn ON): %s<br>"\
+	"Switch: %s<br>LED: %s, last changed by: %s, action: %d"\
 	"<hr>"\
 	"<h2>Connectivity</h2>"\
-	"Hostname: %s<br>"\
-	"MQTT server: %s"\
+	"Hostname: %s"\
 	"%s";
 
 
-const char *relay_change_src[] = {
-	"HTTP", "MQTT", "TIMER", "SWITCH", "MODBUS", "UNKNOWN", "POWERON", "UNKNOWN"
+const char *led_change_src[] = {
+	"HTTP", "UNKNOWN", "UNKNOWN", "SWITCH", "UNKNOWN", "UNKNOWN", "POWERON", "UNKNOWN"
 };
 
 static void USER_FUNC httpd_page_status(char *url, char *rsp)
 {
-	char cd_off[25], cd_on[25], uptime[25];
+	char uptime[25];
 	char rr[100];
 	uint32_t i, h, m, s, now = hfsys_get_time() / 1000;
 	
 	get_reset_reason(state.reset_reason, rr);
-	
-	if (state.cfg.countdown[0] != 0) {
-		if (state.countdown[0] == 0) {
-			sprintf(cd_off, "waiting for ON state");
-		} else {
-			i = state.countdown[0] - now;
-			s = i % 60;
-			i /= 60;
-			m = i % 60;
-			i /= 60;
-			h = i;
-			sprintf(cd_off, "%dh%dm%ds", (int)h, (int)m, (int)s);
-		}
-	} else {
-		sprintf(cd_off, "disabled");
-	}
-	
-	if (state.cfg.countdown[1] != 0) {
-		if (state.countdown[1] == 0) {
-			sprintf(cd_on, "waiting for OFF state");
-		} else {
-			i = state.countdown[1] - now;
-			s = i % 60;
-			i /= 60;
-			m = i % 60;
-			i /= 60;
-			h = i;
-			sprintf(cd_on, "%dh%dm%ds", (int)h, (int)m, (int)s);
-		}
-	} else {
-		sprintf(cd_on, "disabled");
-	}
 	
 	i = now;
 	s = i % 60;
@@ -624,12 +485,10 @@ static void USER_FUNC httpd_page_status(char *url, char *rsp)
 					hfeasy_web_header,
 					state.reset_reason, rr, hfsys_get_memory(), uptime,
 					gpio_get_state(GPIO_SWITCH_PUSH) ? "High" : "Low",
-					state.relay_state ? "Closed(On)" : "Open(Off)",
-					relay_change_src[state.relay_modifier & 7],
-					(state.relay_modifier >> 6) & 1, (state.relay_modifier >> 4) & 3,
-					cd_off, cd_on,
+					state.led_state ? "On" : "Off",
+					led_change_src[state.led_modifier & 7],
+					(state.led_modifier >> 4) & 3,
 					state.module_name,
-					state.mqtt_ready ? "Connected" : "Disconnected",
 					hfeasy_web_footer);
 }
 
@@ -702,40 +561,16 @@ static void USER_FUNC httpd_page_log(char *url, char *rsp)
 }
 
 
-void USER_FUNC get_sta_settings(char *buf)
-{
-	char *words[3] = {NULL};
-	char rsp[64] = {0};
-
-	hfat_send_cmd("AT+WANN\r\n", sizeof("AT+WANN\r\n"), rsp, 64);
-	if (hfat_get_words(rsp, words, 2) > 0) {
-		if ((rsp[0]=='+') && (rsp[1]=='o') && (rsp[2]=='k')) {
-			strcpy(buf, words[1]);
-			return;
-		}
-	}
-	strcpy(buf, "");
-}
-
-
 static int sys_event_callback(uint32_t event_id, void *param)
 {
-	char tmp[50];
 	log_printf("cbk id=%d", event_id);
 
 	switch(event_id) {
 		case HFE_WIFI_STA_CONNECTED:
 			log_printf("wifi sta connected");
-		
-			/* check if static ip */
-			get_sta_settings(tmp);
-			if (strcmp(tmp, "static") == 0) {
-				state.has_ip = 1;
-			}		
 			break;
 			
 		case HFE_WIFI_STA_DISCONNECTED:
-			state.has_ip = 0;
 			log_printf("wifi sta disconnected!");
 			break;
 			
@@ -744,7 +579,6 @@ static int sys_event_callback(uint32_t event_id, void *param)
 				uint32_t *p_ip;
 				p_ip = (uint32_t*) param;
 				log_printf("network: dhcp ok got ip %s", inet_ntoa(*p_ip));
-				state.has_ip = 1;
 			}
 			break;
 		
@@ -766,41 +600,6 @@ struct hfeasy_state* USER_FUNC config_get_state(void)
 {
 	return &state;
 }
-
-static uint8_t USER_FUNC get_macaddr(void)
-{
-	char *words[3] = {NULL};
-	char rsp[64] = {0};
-	char tmp[3], *p;
-	int ret = 0;
-	int i;
-
-	memset(state.mac_addr, 0, sizeof(state.mac_addr));
-	state.mac_addr_s[0] = '\0';
-	hfat_send_cmd("AT+WSMAC\r\n", sizeof("AT+WSMAC\r\n"), rsp, 64);
-	if (hfat_get_words(rsp, words, 2) > 0) {
-		if ((rsp[0]=='+') && (rsp[1]=='o') && (rsp[2]=='k')) {
-			u_printf("mac = %s\n", words[1]);
-			p = words[1];
-			strcpy(state.mac_addr_s, p);
-			tmp[2] = '\0';
-			for (i = 0; i < 6; i++) {
-				memcpy(tmp, p, 2);
-				p += 2;
-				state.mac_addr[i] = strtol(tmp, NULL, 16);
-			}
-			/*u_printf("%02x:%02x:%02x:%02x:%02x:%02x",
-						(int) state.mac_addr[0], (int) state.mac_addr[1],
-						(int) state.mac_addr[2], (int) state.mac_addr[3],
-						(int) state.mac_addr[4], (int) state.mac_addr[5]
-			);*/
-			ret = 1;
-		}
-	}
-	return ret;
-}
-
-
 
 void USER_FUNC get_module_name(char *buf)
 {
@@ -851,7 +650,6 @@ void USER_FUNC config_save(void)
 static void USER_FUNC config_load(uint8_t reset)
 {
 	memset(&state, 0, sizeof(struct hfeasy_state));
-	get_macaddr();
 	get_module_name(state.module_name);
 
 	if (!reset)
@@ -878,7 +676,6 @@ static void USER_FUNC config_load(uint8_t reset)
 		memset(&state.cfg, 0, sizeof(struct hfeasy_config));
 		state.cfg.ver = CONFIG_MAGIC_VER1;
 		state.cfg.device = DEVICE_CUSTOM;
-		mqttcli_initcfg();
 		
 		strcpy(state.cfg.friendly_name, "HFEASY");
 		if (state.module_name[0] == '\0')
@@ -916,7 +713,6 @@ void USER_FUNC config_init(void)
 	/* register webpages */
 	httpd_add_page("/", httpd_page_main, NULL);
 	httpd_add_page("/config", httpd_page_config, NULL);
-	httpd_add_page("/config_mqtt", httpd_page_config_mqtt, NULL);
 	httpd_add_page("/config_gpio", httpd_page_config_gpio, NULL);
 	httpd_add_page("/status", httpd_page_status, NULL);
 	httpd_add_page("/log", httpd_page_log, NULL);
