@@ -1,3 +1,4 @@
+import argparse
 import logging
 from pymodbus.datastore import ModbusSequentialDataBlock, ModbusSparseDataBlock, ModbusServerContext, ModbusSlaveContext
 from pymodbus.server import StartSerialServer
@@ -31,10 +32,14 @@ store = ModbusSlaveContext(
 context = ModbusServerContext(slaves={1: store}, single=False)
 
 if __name__ == "__main__":
-    print("Starting Modbus RTU Inverter Simulator on COM5 (9600 8N1, Slave ID 1)...")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("com_port", help="serial COM port, e.g. COM4")
+    args = parser.parse_args()
+
+    print(f"Starting Modbus RTU Inverter Simulator on {args.com_port} (9600 8N1, Slave ID 1)...")
     StartSerialServer(
         context=context,
-        port="COM4",
+        port=args.com_port,
         baudrate=9600,
         bytesize=8,
         parity="N",

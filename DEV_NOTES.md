@@ -152,9 +152,10 @@ Wi-Fi-to-serial passthrough work.
   connection, Open ModScan returned all these values using FC04. Its counters
   later showed 149 polls and 145 valid responses; the difference is
   unexplained. FC03 was not verified with Open ModScan.
-- Set the serial ports in the Python scripts to match the adapters in use.
-  The server currently configures COM4, although its startup message says
-  COM5; the client configures COM5. These assignments can change.
+- Supply serial ports as command-line arguments, for example
+  `python testing/mbserver.py COM4` and `python testing/mbclient.py COM5 0 2`.
+  The client arguments after the port are the zero-based register address and
+  count. The port assignments can change.
 - The main page uses separate On/Off buttons for Relay and UART Heartbeat,
   with no button status reporting. Heartbeat buttons call
   `/uart_heartbeat?enabled=1` or `?enabled=0`.
@@ -192,7 +193,13 @@ Wi-Fi-to-serial passthrough work.
   directions are disabled. Socket and UART errors are logged and end the
   affected connection. The user reports that ASCII forwarding passed in both
   directions between PuTTY and Tera Term via the dongle and USB-RS485 adapter.
-  Binary Modbus traffic over TCP has not yet been tested.
+  The user also reports successful binary Modbus RTU testing over raw TCP.
+- `testing/mbclient-rtu-over-tcp.py` uses PyModbus 3.9.2 to send FC03
+  requests for device 1 as RTU frames over raw TCP. For example, run
+  `python testing/mbclient-rtu-over-tcp.py 192.168.0.120 4001 0 2` in the
+  `modbuspoll` Conda environment with `testing/mbserver.py COM4` running on
+  the USB-RS485 adapter. The expected result is `[111, 222]`; the user reports
+  that the end-to-end hardware test passed.
 - To test, connect a raw TCP client to the dongle's IP address on port 4001
   and exchange short ASCII text with the RS485 adapter at UART0. Keep the
   heartbeat disabled and avoid other UART0 sends during the test.
@@ -201,8 +208,7 @@ Wi-Fi-to-serial passthrough work.
 
 ## Next steps
 
-- Test short binary Modbus RTU request/response exchanges over the raw TCP
-  bridge, using a virtual COM port if appropriate.
+- Consider a virtual COM port for Open ModScan testing over the raw TCP bridge.
 - Remove the diagnostic UART0 heartbeat before connecting a live Modbus RTU
   device.
 - Test communication with the inverter during daylight, confirming its
