@@ -10,7 +10,6 @@
 
 
 #define LED_SRC_HTTP         0
-#define LED_SRC_SWITCH       3
 #define LED_SRC_POWERON      6
 
 

@@ -33,47 +33,13 @@ static hftimer_handle_t reset_timer;
 const char BUILD_TIMESTAMP[] = __DATE__ ", " __TIME__;
 static char standard_web_footer[128];
 
-#if defined(__LPXX00__)
-
-/* reserved outputs 0-1, led, push/toggle buttons, reserved GPIO slots 5-9, module type, flags */
-const int gpio_default_config[DEVICE_END - 1][CONFIG_GPIO_CONFIG + 1]	= 
-{
-	/* wall socket module */
-	{	0, 0, 10, 0, 8, 0, 0, 0, 0, 0, HFM_TYPE_LPT100F, 0},
-	
-	/* plug */
-	{	0, 0, 44, 30, 0, 0, 0, 0, 0, 0, HFM_TYPE_LPB100, 0},
-	
-	/* reserved device slot */
-	{	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, HFM_TYPE_LPT100F, 0},
-	
-	/* us wall switch */
-	{	0, 0, 8, 9, 0, 0, 0, 0, 0, 0, HFM_TYPE_LPT100F, 0},
-	
-	/* obi g-homa */
-	{ 0, 0, 12, 18, 0, 0, 0, 0, 0, 0, HFM_TYPE_LPB100, 0 },
-	
-	/* Orvibo S20 WiWo-S20-E2 */
-	{ 0, 0, 20, 45, 0, 0, 0, 0, 0, 0, HFM_TYPE_LPB100, 0},
-
-	/* (Lidl) Silvercrest SWS-A1 */
-	{ 0, 0, 11, 45, 0, 0, 0, 0, 0, 0, HFM_TYPE_LPB100, 0},
-};
-
-#elif defined(__LPXX30__)
-
-/* reserved outputs 0-1, led, push/toggle buttons, reserved GPIO slots 5-9, module type, flags */
+/* Reserved outputs 0-1, LED, push button, reserved GPIO slots 4-9, module type, flags. */
 const int gpio_default_config[DEVICE_END - 1][CONFIG_GPIO_CONFIG + 1]	= 
 {
 	/* plug */
 	{	0, 0, 30, 28, 0, 0, 0, 0, 0, 0, HFM_TYPE_LPB130, 0},
 	
 };
-
-#else
-#error "platform not supported"
-#endif
-
 
 int at_cmd(char *cmd, char **words, int nrwords, int maxlen)
 {
@@ -153,33 +119,6 @@ static void USER_FUNC httpd_page_at(char *url, char *rsp)
 	sprintf(rsp, at_page, HFEASY_VERSION_MAJOR, HFEASY_VERSION_MINOR, tmp, ans);
 }
 
-#if 0
-static const char *firmware_page =
-	"<!DOCTYPE html><html><head><title>HFeasy v%d.%d</title><link rel=\"stylesheet\" href=\"/styles.css\"></head><body>"\
-	"<h1>Firmare</h1><hr>"\
-	"<form action=\"firmware\" method=\"GET\"><table>"\
-	"<th colspan=\"2\">Firmware"\
-	"<tr><td>Update firmware from: <td><input type=\"text\" name=\"fwurl\" value=\"%s\"><td><input type=\"submit\" value=\"Update\">"\
-	"</table></form>"\
-	"<form action=\"firmware\" method=\"GET\"><input type=\"submit\" value=\"Restart\" name=\"restart\"></form>"\
-	"</body></html>";
-
-static void USER_FUNC httpd_page_firmware(char *url, char *rsp)
-{
-	char tmp[100];
-	int ret;
-	
-	ret = httpd_arg_find(url, "fwurl", tmp);
-	if (ret > 0) {
-		httpc_get_fwfile(tmp);
-	}
-
-	sprintf(rsp, firmware_page, HFEASY_VERSION_MAJOR, HFEASY_VERSION_MINOR,
-		"https://github.com/ljalves/hfeasy/releases/download/0v9/HFEASY_UPGRADE.bin" 
-	);
-}
-#endif
-
 const char *hfeasy_web_header =
 	"<!DOCTYPE html><html><head><title>HFeasy</title>"\
 	"<link rel='stylesheet' href='/styles.css'></head><body>"\
@@ -224,22 +163,12 @@ static const char *config_page =
 	"<th colspan=\"2\">Device"\
 	"<TR><TD>Type<TD><select name=\"device\">"\
 	"<option %s value=0>custom</option>"
-#if defined(__LPXX00__)
-	"<option %s value=1>module</option>"\
-	"<option %s value=2>plug</option>"\
-	"<option %s value=4>us_wall_sw</option>"\
-	"<option %s value=5>g-homa</option>"
-	"<option %s value=6>wiwo-s20</option>"
-	"<option %s value=7>sws-a1</option>"
-#elif defined(__LPXX30__)
 	"<option %s value=1>plug</option>"
-#endif
 	"</select>"\
-	"<tr><td>Friendly name<td><input type=\"text\" name=\"fn\" value=\"%s\">"\
 	"<tr><td>Module name (id)<td><input type=\"text\" name=\"mn\" value=\"%s\">"\
 	"<tr><td>HTTP auth<td><input type=\"checkbox\" name=\"auth\" value=\"1\" %s>"\
 	"<tr><td>Enable CORS:*<td><input type=\"checkbox\" name=\"cors\" value=\"1\" %s>"\
-	"</table><input type=\"submit\" value=\"Apply\"></form>"\
+	"</table><input type=\"submit\" name=\"apply\" value=\"Apply\"></form>"\
 	"<br>Note: After changing device and/or after setting custom gpio's, save to flash and reboot"\
 	"%s";
 
@@ -254,11 +183,6 @@ static void USER_FUNC httpd_page_config(char *url, char *rsp)
 		state.cfg.device = atoi(tmp);
 		if (state.cfg.device >= DEVICE_END)
 			state.cfg.device = DEVICE_CUSTOM;
-#if defined(__LPXX00__)
-		if (state.cfg.device == DEVICE_RESERVED)
-			state.cfg.device = DEVICE_CUSTOM;
-#endif
-	
 		/* apply device default gpio config */
 		if (state.cfg.device > DEVICE_CUSTOM) {
 			memcpy(state.cfg.gpio_config, gpio_default_config[state.cfg.device - 1], sizeof(state.cfg.gpio_config));
@@ -266,11 +190,8 @@ static void USER_FUNC httpd_page_config(char *url, char *rsp)
 
 	}
 	
-	ret = httpd_arg_find(url, "fn", tmp);
+	ret = httpd_arg_find(url, "apply", tmp);
 	if (ret > 0) {
-		if (tmp[0] != '\0')
-			strcpy(state.cfg.friendly_name, tmp);
-		
 		state.cfg.httpd_settings = 0;
 		ret = httpd_arg_find(url, "auth", tmp);
 		if ((ret > 0) && (tmp[0] == '1'))
@@ -289,14 +210,7 @@ static void USER_FUNC httpd_page_config(char *url, char *rsp)
 	snprintf(rsp, HTTPD_MAX_PAGE_SIZE, config_page, hfeasy_web_header,
 		state.cfg.device == 0 ? "selected" : "",
 		state.cfg.device == 1 ? "selected" : "",
-#ifdef __LPXX00__
-		state.cfg.device == 2 ? "selected" : "",
-		state.cfg.device == 4 ? "selected" : "",
-		state.cfg.device == 5 ? "selected" : "",
-		state.cfg.device == 6 ? "selected" : "",
-		state.cfg.device == 7 ? "selected" : "",
-#endif
-		state.cfg.friendly_name, state.module_name,
+		state.module_name,
 		state.cfg.httpd_settings & HTTPD_AUTH ? "checked" : "",
 		state.cfg.httpd_settings & HTTPD_CORS ? "checked" : "",
 		hfeasy_web_footer
@@ -311,24 +225,16 @@ static const char *config_page_gpio =
 	"<h2>GPIO configuration</h2>"\
 	"<form action=\"/config_gpio\" method=\"GET\"><table>"\
 	"<TR><TD>Module type<TD><select %s name=\"hfmod\">"
-#if defined(__LPXX00__)
-	"<option %s value=0>LPB100</option>"\
-	"<option %s value=4>LPT100F</option>"
-#elif defined(__LPXX30__)
 	"<option %s value=0>LPB130</option>"
-#endif
 	"</select>"\
 	"</table>"\
 	"<br>"\
 	"<table><tr><th>Function<th>Pin nr (0=disabled)"\
 	"<TR><TD>LED<TD><input %s type=\"text\" name=\"f2\" value=\"%d\"> Active low:<input %s type=\"checkbox\" name=\"inv_led\" value=\"1\" %s>"\
 	"<TR><TD>Button (push)<TD><input %s type=\"text\" name=\"f3\" value=\"%d\">"\
-	"<TR><TD>Button (toggle)<TD><input %s type=\"text\" name=\"f4\" value=\"%d\">"\
 	"</table><input %s type=\"submit\" value=\"Apply\"></form>"\
 	"<br><hr><form action=\"/config_gpio\" method=\"GET\"><table>"\
-	"<tr><td>Button debounce time (10ms to 1000ms)<TD><input type=\"text\" name=\"dt\" value=\"%u\">"\
-	"<tr><td>Recovery timer (1000ms to 30000ms)<TD><input type=\"text\" name=\"rt\" value=\"%u\"><TD>Push button: press the button for this time to start recovery mode.<br>Toggle switch: read below."\
-	"<tr><td>Recovery # of toggles (min. 4)<TD><input type=\"text\" name=\"tc\" value=\"%u\"><TD>(toggle switch only) Toggle the switch this many times in the time window defined above to start recovery mode."\
+	"<tr><td>Recovery hold time (1000ms to 30000ms)<TD><input type=\"text\" name=\"rt\" value=\"%u\"><TD>Hold the push button for this time to start recovery mode."\
 	"</table><input type=\"submit\" name=\"gpio2\" value=\"Apply\"></form>"\
 	"%s";
 
@@ -366,15 +272,6 @@ static void USER_FUNC httpd_page_config_gpio(char *url, char *rsp)
 	}
 	ret = httpd_arg_find(url, "gpio2", tmp);
 	if (ret > 0) {
-		ret = httpd_arg_find(url, "dt", tmp);
-		if (ret > 0) {
-			state.cfg.debounce_time = atoi(tmp);
-			if (state.cfg.debounce_time < 10)
-				state.cfg.debounce_time = 10;
-			else if (state.cfg.debounce_time > 1000)
-				state.cfg.debounce_time = 1000;
-		}
-		
 		ret = httpd_arg_find(url, "rt", tmp);
 		if (ret > 0) {
 			state.cfg.recovery_time = atoi(tmp);
@@ -384,33 +281,19 @@ static void USER_FUNC httpd_page_config_gpio(char *url, char *rsp)
 				state.cfg.recovery_time = 30000;
 		}
 		
-		ret = httpd_arg_find(url, "tc", tmp);
-		if (ret > 0) {
-			state.cfg.recovery_count = atoi(tmp);
-			if (state.cfg.recovery_count < 4)
-				state.cfg.recovery_count = 4;
-		}
 	}
 
 	snprintf(rsp, HTTPD_MAX_PAGE_SIZE, config_page_gpio, hfeasy_web_header,
 		
 		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled",
-#if defined (__LPXX00__)
-		state.cfg.gpio_config[CONFIG_GPIO_MODULE] == HFM_TYPE_LPB100 ? "selected" : "",
-		state.cfg.gpio_config[CONFIG_GPIO_MODULE] == HFM_TYPE_LPT100F ? "selected" : "",
-#elif defined(__LPXX30__)
 		state.cfg.gpio_config[CONFIG_GPIO_MODULE] == HFM_TYPE_LPB130 ? "selected" : "",
-#endif
 		/* gpios*/
 		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled", state.cfg.gpio_config[2],
 		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled", state.cfg.gpio_config[CONFIG_GPIO_CONFIG] & GPIO_INV_LED ? "checked": "",
 		
 		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled", state.cfg.gpio_config[3],
-		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled", state.cfg.gpio_config[4],
 		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled",
-		state.cfg.debounce_time,
 		state.cfg.recovery_time,
-		state.cfg.recovery_count,
 		hfeasy_web_footer
 	);
 	log_printf("page_size=%d\r\n", strlen(rsp));
@@ -461,7 +344,7 @@ static const char *status_page =
 
 
 const char *led_change_src[] = {
-	"HTTP", "UNKNOWN", "UNKNOWN", "SWITCH", "UNKNOWN", "UNKNOWN", "POWERON", "UNKNOWN"
+	"HTTP", "UNKNOWN", "UNKNOWN", "UNKNOWN", "UNKNOWN", "UNKNOWN", "POWERON", "UNKNOWN"
 };
 
 static void USER_FUNC httpd_page_status(char *url, char *rsp)
@@ -502,17 +385,38 @@ static const char *log_page =
 
 #define LOG_BUF_SIZE 1024
 static char *log_buf = NULL;
+static char *log_end;
+
+static void log_append(const char *lnr, const char *message)
+{
+	int i;
+	char *f;
+	const char *nl = "<br>";
+	size_t log_entry_size = strlen(message) + strlen(nl) + strlen(lnr) + 1;
+
+	while ((size_t)(log_end - log_buf) + log_entry_size > LOG_BUF_SIZE) {
+		f = strstr(log_buf, nl);
+		f += 4;
+		log_end = log_buf;
+		for (i = strlen(f)+1; i > 0; i--)
+			*(log_end++) = *(f++);
+		log_end--;
+	}
+
+	strcpy(log_end, lnr);
+	log_end += strlen(lnr);
+	strcpy(log_end, message);
+	log_end += strlen(message);
+	strcpy(log_end, nl);
+	log_end += strlen(nl);
+}
 
 void USER_FUNC log_printf(const char *fmt, ...)
 {
-	static char *p;
-	int i;
-	char *f;
 	static unsigned int line = 0;
 	char *buf;
 	char lnr[10];
-	const char *nl = "<br>";
-	size_t log_entry_size;
+	size_t prefix_len, message_len;
 	int ret;
 	va_list ap;
 
@@ -520,10 +424,11 @@ void USER_FUNC log_printf(const char *fmt, ...)
 		log_buf = hfmem_malloc(LOG_BUF_SIZE);
 		if (log_buf == NULL)
 			return;
-		p = log_buf;
+		log_end = log_buf;
+		*log_end = '\0';
 	}
 	
-	buf = hfmem_malloc(500);
+	buf = hfmem_malloc(512);
 	if (buf == NULL)
 		return;
 
@@ -533,22 +438,16 @@ void USER_FUNC log_printf(const char *fmt, ...)
 	va_end(ap);
 	snprintf(lnr, 10-1, "%d: ", line++);
 	if (ret > 0) {
-		log_entry_size = strlen(buf) + strlen(nl) + strlen(lnr) + 1;
-		while ((size_t)(p - log_buf) + log_entry_size > LOG_BUF_SIZE) {
-			f = strstr(log_buf, nl);
-			f += 4;
-			p = log_buf;
-			for (i = strlen(f)+1; i > 0; i--)
-				*(p++) = *(f++);
-			p--;
+		log_append(lnr, buf);
+		prefix_len = strlen(lnr);
+		message_len = strlen(buf);
+		memmove(buf + prefix_len, buf, message_len);
+		memcpy(buf, lnr, prefix_len);
+		memcpy(buf + prefix_len + message_len, "\r\n", 2);
+		if (uart1_write_log(buf, prefix_len + message_len + 2) != 0) {
+			snprintf(lnr, 10-1, "%d: ", line++);
+			log_append(lnr, "uart: failed to write UART1 log");
 		}
-
-		strcpy(p, lnr);
-		p+=strlen(lnr);
-		strcpy(p, buf);
-		p+=strlen(buf);
-		strcpy(p, nl);
-		p+=strlen(nl);
 	}
 	hfmem_free(buf);
 }
@@ -677,22 +576,15 @@ static void USER_FUNC config_load(uint8_t reset)
 		state.cfg.ver = CONFIG_MAGIC_VER1;
 		state.cfg.device = DEVICE_CUSTOM;
 		
-		strcpy(state.cfg.friendly_name, "HFEASY");
 		if (state.module_name[0] == '\0')
 			strcpy(state.module_name, "HFEASY");
 		
 		state.cfg.recovery_time = 3000;
-		state.cfg.debounce_time = 50;
-		state.cfg.recovery_count = 6;
 		
 		hffile_userbin_zero();
 		config_save();
 		reboot();
 	}
-#if defined(__LPXX00__)
-	if (state.cfg.device == DEVICE_RESERVED)
-		state.cfg.device = DEVICE_CUSTOM;
-#endif
 }
 
 void USER_FUNC config_init(void)

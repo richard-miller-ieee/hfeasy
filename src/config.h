@@ -42,7 +42,7 @@ struct hfeasy_config {
 	char      reserved_mqtt_off_value[10];
 	
 	/* module */
-	char      friendly_name[50];
+	char      reserved_friendly_name[50];
 	char      httpd_settings;
 	uint8_t   reserved_output_config[2];
 
@@ -51,8 +51,8 @@ struct hfeasy_config {
 	int       gpio_config[CONFIG_GPIO_CONFIG+1];
 	
 	uint32_t  recovery_time;
-	uint32_t  debounce_time;
-	uint8_t   recovery_count; 
+	uint32_t  reserved_debounce_time;
+	uint8_t   reserved_recovery_count;
 	
 	/* Reserved legacy time settings preserve the flash configuration layout. */
 	int       reserved_ntp_tz;
@@ -80,23 +80,11 @@ struct hfeasy_state {
 #define HTTPD_CORS  0x02
 
 #define FUNC_LED     0x0002
-#define FUNC_BTN_PUSH  0x0004
-#define FUNC_BTN_TOG   0x0008
 
 
 enum {
 	DEVICE_CUSTOM = 0,
-#if defined(__LPXX00__)
-	DEVICE_MODULE,
 	DEVICE_PLUG,
-	DEVICE_RESERVED,
-	DEVICE_USWALLSW,
-	DEVICE_GHOMA,
-	DEVICE_WIWOS20,
-	DEVICE_SWSA1,
-#elif defined(__LPXX30__)
-	DEVICE_PLUG,
-#endif
 	DEVICE_END
 };
 

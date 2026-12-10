@@ -9,7 +9,7 @@ modbus.c \
 config.c gpio.c  network.c  \
 httpd.c  led.c
 
-APPCFLAGS = -DSUPPORT_UART_THROUGH -D__LPXX30__
+APPCFLAGS = -D__LPXX30__
 
 USERAPP_OBJS=${addprefix $(OBJECTDIR)/,$(USERAPP_SRC:.c=.o) $(USERAPP_SRC:.c=.o)}
 

@@ -24,159 +24,6 @@ SOFTWARE.
 #include "hfeasy.h"
 
 
-#if defined(__LPXX00__)
-
-const int gpio_lpt100[11] =
-{
-	HFM_NOPIN,
-	HFM_PIN1,
-	HFM_PIN9,
-	HFM_PIN45,
-	HFM_PIN47,
-	HFM_PIN41,
-	HFM_PIN39,
-	HFM_PIN25,
-	HFM_PIN18,
-	HFM_PIN12,
-	HFM_PIN11
-};
-
-const int gpio_lpt100f[11] =
-{
-	HFM_NOPIN,
-	HFM_PIN1,
-	HFM_PIN9,
-	HFM_PIN45,
-	HFM_PIN23,
-	HFM_PIN41,
-	HFM_PIN39,
-	HFM_PIN20,
-	HFM_PIN18,
-	HFM_PIN12,
-	HFM_PIN11
-};
-
-const int gpio_lpb100[49] = 
-{
-	HFM_NOPIN,
-	HFM_PIN1,
-	HFM_PIN2,
-	HFM_PIN3,
-	HFM_PIN4,
-	HFM_PIN5,
-	HFM_PIN6,
-	HFM_PIN7,
-	HFM_PIN8,
-	HFM_PIN9,
-	HFM_PIN10,
-	HFM_PIN11,
-	HFM_PIN12,
-	HFM_PIN13,
-	HFM_PIN14,
-	HFM_PIN15,
-	HFM_PIN16,
-	HFM_PIN17,
-	HFM_PIN18,
-	HFM_PIN19,
-	HFM_PIN20,
-	HFM_PIN21,
-	HFM_PIN22,
-	HFM_PIN23,
-	HFM_PIN24,
-	HFM_PIN25,
-	HFM_PIN26,
-	HFM_PIN27,
-	HFM_PIN28,
-	HFM_PIN29,
-	HFM_PIN30,
-	HFM_PIN31,
-	HFM_PIN32,
-	HFM_PIN33,
-	HFM_PIN34,
-	HFM_PIN35,
-	HFM_PIN36,
-	HFM_PIN37,
-	HFM_PIN38,
-	HFM_PIN39,
-	HFM_PIN40,
-	HFM_PIN41,
-	HFM_PIN42,
-	HFM_PIN43,
-	HFM_PIN44,
-	HFM_PIN45,
-	HFM_PIN46,
-	HFM_PIN47,
-	HFM_PIN48,
-};
-
-#define NR_MODULES 5
-
-const int *gpio_module_types[NR_MODULES] = {
-	gpio_lpb100,
-	gpio_lpt100,
-	NULL,
-	NULL,
-	gpio_lpt100f,
-};
-
-const int gpio_module_nrpins[NR_MODULES] = {
-	48,
-	10,
-	0,
-	0,
-	10
-};
-
-int hf_gpio_fid_to_pid_map_table[HFM_MAX_FUNC_CODE]=
-{
-	HFM_NOPIN,	//HFGPIO_F_JTAG_TCK
-	HFM_NOPIN,	//HFGPIO_F_JTAG_TDO
-	HFM_NOPIN,	//HFGPIO_F_JTAG_TDI
-	HFM_NOPIN,	//HFGPIO_F_JTAG_TMS
-	HFM_NOPIN,		//HFGPIO_F_USBDP
-	HFM_NOPIN,		//HFGPIO_F_USBDM
-	HFM_NOPIN, //HF_M_PIN(39),	//HFGPIO_F_UART0_TX
-	HFM_NOPIN, //HF_M_PIN(40),	//HFGPIO_F_UART0_RTS
-	HFM_NOPIN, //HF_M_PIN(41),	//HFGPIO_F_UART0_RX
-	HFM_NOPIN, //HF_M_PIN(42),	//HFGPIO_F_UART0_CTS
-	
-	HF_M_PIN(27),	//HFGPIO_F_SPI_MISO
-	HF_M_PIN(28),	//HFGPIO_F_SPI_CLK
-	HF_M_PIN(29),	//HFGPIO_F_SPI_CS
-	HF_M_PIN(30),	//HFGPIO_F_SPI_MOSI
-	
-	HFM_NOPIN,	//HFGPIO_F_UART1_TX,
-	HFM_NOPIN,	//HFGPIO_F_UART1_RTS,
-	HFM_NOPIN,	//HFGPIO_F_UART1_RX,
-	HFM_NOPIN,	//HFGPIO_F_UART1_CTS,
-	
-	HFM_NOPIN, //HF_M_PIN(43),	//HFGPIO_F_NLINK
-	HFM_NOPIN, //HF_M_PIN(44),	//HFGPIO_F_NREADY
-	HFM_NOPIN, //HF_M_PIN(45),	//HFGPIO_F_NRELOAD
-	HFM_NOPIN, //HF_M_PIN(7),	//HFGPIO_F_SLEEP_RQ
-	HFM_NOPIN, //HF_M_PIN(8),	//HFGPIO_F_SLEEP_ON
-		
-	HFM_NOPIN, //HF_M_PIN(15),		//HFGPIO_F_WPS
-	HFM_NOPIN,		//HFGPIO_F_RESERVE1
-	HFM_NOPIN,		//HFGPIO_F_RESERVE2
-	HFM_NOPIN,		//HFGPIO_F_RESERVE3
-	HFM_NOPIN,		//HFGPIO_F_RESERVE4
-	HFM_NOPIN,		//HFGPIO_F_RESERVE5
-	
-	HFM_NOPIN,		/* reserved GPIO config slot 0 */
-	HFM_NOPIN,		/* reserved GPIO config slot 1 */
-	HFM_NOPIN,		/* led */
-	HFM_NOPIN,		/* push button */
-	HFM_NOPIN,		/* toggle button */
-	HFM_NOPIN,		/* reserved GPIO config slot 5 */
-	HFM_NOPIN,		/* reserved GPIO config slot 6 */
-	HFM_NOPIN,		/* reserved GPIO config slot 7 */
-	HFM_NOPIN,		/* reserved GPIO config slot 8 */
-	HFM_NOPIN,		/* reserved GPIO config slot 9 */
-};
-
-#elif defined(__LPXX30__)
-
 int gpio_lpb130[35] = 
 {
 	HFM_NOPIN,
@@ -267,7 +114,7 @@ int hf_gpio_fid_to_pid_map_table[HFM_MAX_FUNC_CODE]=
 	HFM_NOPIN,		/* reserved GPIO config slot 1 */
 	HFM_NOPIN,		/* led */
 	HFM_NOPIN,		/* push button */
-	HFM_NOPIN,		/* toggle button */
+	HFM_NOPIN,		/* reserved GPIO config slot 4 */
 	HFM_NOPIN,		/* reserved GPIO config slot 5 */
 	HFM_NOPIN,		/* reserved GPIO config slot 6 */
 	HFM_NOPIN,		/* reserved GPIO config slot 7 */
@@ -275,16 +122,7 @@ int hf_gpio_fid_to_pid_map_table[HFM_MAX_FUNC_CODE]=
 	HFM_NOPIN,		/* reserved GPIO config slot 9 */
 };
 
-#else
-#error "platform not supported"
-#endif
-
 const int *gpio = NULL;
-
-static hftimer_handle_t debounce_timer, recovery_timer;
-static volatile uint8_t key_counter = 0, recovery_counter = 0;
-
-
 
 int *gpio_pin(int n)
 {
@@ -292,7 +130,7 @@ int *gpio_pin(int n)
 }
 
 
-inline int USER_FUNC gpio_get_state(int fid)
+int USER_FUNC gpio_get_state(int fid)
 {
 	return hfgpio_fpin_is_high(fid) ? 1 : 0;
 }
@@ -354,89 +192,29 @@ static void USER_FUNC recovery_mode(void)
 	reboot();
 }
 
-static void USER_FUNC recovery_timer_handler(hftimer_handle_t timer)
+static void recovery_poll(int pressed, uint32_t now)
 {
-	struct hfeasy_state *state = config_get_state();
+	static uint32_t press_start;
+	static int holding, recovery_requested;
 
-	if (recovery_counter > (state->cfg.recovery_count - 1)) {
+	if (recovery_requested)
+		return;
+	if (!pressed) {
+		holding = 0;
+	} else if (!holding) {
+		press_start = now;
+		holding = 1;
+	} else if (now - press_start >= config_get_state()->cfg.recovery_time) {
+		recovery_requested = 1;
 		recovery_mode();
 	}
-	recovery_counter = 0;
 }
 
-static int prev_sw_state;
-
-volatile static int irq_flag = 0;
-
-static void USER_FUNC debounce_timer_handler(hftimer_handle_t timer)
+static void USER_FUNC button_handler(void *opaque)
 {
-	struct hfeasy_state *state = config_get_state();
-
-	if (state->func_state & FUNC_BTN_PUSH) {
-		if (gpio_get_state(GPIO_SWITCH_PUSH) == 0) {
-			if (recovery_counter++ == 0) {
-				hftimer_start(recovery_timer);
-			}
-			hftimer_start(timer);
-		} else {
-			hftimer_stop(recovery_timer);
-			recovery_counter = 0;
-			key_counter = 0;
-		}
-	}
-	
-	if (state->func_state & FUNC_BTN_TOG) {
-		key_counter = 0;
-		
-		int sw_state = hfgpio_fpin_is_high(GPIO_SWITCH_TOGGLE) ? 1 : 0;
-		if (prev_sw_state == sw_state)
-			return;
-			
-		led_set(LED_TOGGLE, LED_SRC_SWITCH);
-		prev_sw_state = sw_state;
-		
-		if (recovery_counter++ == 0) {
-			hftimer_start(recovery_timer);
-		}
-	}
-}
-
-
-static void USER_FUNC switch_irqhandler_toggle(uint32_t arg1, uint32_t arg2)
-{
-	if (key_counter == 0) {
-		key_counter++;
-	}
-	hftimer_start(debounce_timer);
-}
-
-
-static void USER_FUNC switch_irqhandler_push(uint32_t arg1, uint32_t arg2)
-{
-	struct hfeasy_state *state = config_get_state();
-
-	if (key_counter == 0) {
-		key_counter++;
-		if (state->func_state & FUNC_LED)
-			irq_flag |= 2;
-			//led_set(LED_TOGGLE, LED_SRC_SWITCH);
-
-	}
-	irq_flag |= 1;//hftimer_start(debounce_timer);
-}
-
-
-void button_handler(void)
-{
-	while(1) {
-		if (irq_flag & 1) {
-			hftimer_start(debounce_timer);
-			irq_flag &= ~1;
-		}
-		if (irq_flag & 2) {
-			led_set(LED_TOGGLE, LED_SRC_SWITCH);
-			irq_flag &= ~2;
-		}
+	(void)opaque;
+	while (1) {
+		recovery_poll(gpio_get_state(GPIO_SWITCH_PUSH) == 0, hfsys_get_time());
 		msleep(1);
 	}
 }
@@ -447,7 +225,7 @@ void USER_FUNC hfeasy_gpio_init(void)
 	int module_type, i, j;
 
 	module_type = state->cfg.gpio_config[CONFIG_GPIO_MODULE];
-	if (module_type > NR_MODULES) {
+	if (module_type < 0 || module_type >= NR_MODULES) {
 		log_printf("gpio: invalid module (%d)", module_type);
 		return;
 	}
@@ -465,7 +243,8 @@ void USER_FUNC hfeasy_gpio_init(void)
 			hf_gpio_fid_to_pid_map_table[HFGPIO_F_USER_DEFINE + i] = HFM_NOPIN;
 			continue;
 		}
-		if (state->cfg.gpio_config[i] > gpio_module_nrpins[module_type]) {
+		if (state->cfg.gpio_config[i] < 0 ||
+		    state->cfg.gpio_config[i] > gpio_module_nrpins[module_type]) {
 			log_printf("gpio: pin %d at func_id %d out of range (1~%d)",
 								state->cfg.gpio_config[i], i, gpio_module_nrpins[module_type]);
 			state->cfg.gpio_config[i] = 0;
@@ -484,61 +263,16 @@ void USER_FUNC hfeasy_gpio_init(void)
 		return;
 	}
 	
-	if (hf_gpio_fid_to_pid_map_table[GPIO_SWITCH_TOGGLE] != HFM_NOPIN) {
-		prev_sw_state = gpio_get_state(GPIO_SWITCH_TOGGLE);
-		/* on/off toggle button */
-		if (hfgpio_configure_fpin_interrupt(GPIO_SWITCH_TOGGLE,
-					HFM_IO_TYPE_INPUT | HFPIO_IT_EDGE | HFPIO_PULLUP,
-					switch_irqhandler_toggle, 1) != HF_SUCCESS)
-			log_printf("func: switch_toggle irq fail");
-		state->func_state |= FUNC_BTN_TOG;
-		log_printf("func: switch_toggle inited");
-	}
-
 	if (hf_gpio_fid_to_pid_map_table[GPIO_SWITCH_PUSH] != HFM_NOPIN) {
-		/* on/off push button */
-		if (hfgpio_configure_fpin_interrupt(GPIO_SWITCH_PUSH,
-					HFM_IO_TYPE_INPUT | HFPIO_IT_FALL_EDGE | HFPIO_PULLUP,
-					switch_irqhandler_push, 1) != HF_SUCCESS)
-			log_printf("func: switch_push irq fail");
-		log_printf("func: switch_push inited");
-		state->func_state |= FUNC_BTN_PUSH;
-	}
-	
-	debounce_timer = hftimer_create("debouncer", state->cfg.debounce_time, false, HFTIMER_ID_DEBOUNCE, debounce_timer_handler, 0);
-	if (debounce_timer == NULL) {
-		log_printf("gpio: error creating debounce timer");
-	}
-	recovery_timer = hftimer_create("recovery", state->cfg.recovery_time, false, HFTIMER_ID_RECOVERY, recovery_timer_handler, 0);
-	if (recovery_timer == NULL) {
-		log_printf("gpio: error creating recovery timer");
-	}
-
-	if (state->func_state & FUNC_BTN_PUSH) {
-		if(hfthread_create((PHFTHREAD_START_ROUTINE)button_handler, "button_handler", 128, NULL, HFTHREAD_PRIORITIES_LOW, NULL, NULL) != HF_SUCCESS) {
+		if (hfgpio_configure_fpin(GPIO_SWITCH_PUSH, HFM_IO_TYPE_INPUT | HFPIO_PULLUP) != HF_SUCCESS) {
+			log_printf("func: recovery button configuration failed");
+		} else if (hfthread_create((PHFTHREAD_START_ROUTINE)button_handler, "button_handler", 512, NULL, HFTHREAD_PRIORITIES_LOW, NULL, NULL) != HF_SUCCESS) {
 			log_printf("error starting button_handler thread\r\n");
+		} else {
+			log_printf("func: recovery button inited");
 		}
 	}
 	
 	httpd_add_page("/state", switch_state_page, NULL);
 	httpd_add_page("/ctrl", switch_ctrl_page, NULL);
-}
-
-
-void USER_FUNC gpio_deinit(void)
-{
-	struct hfeasy_state *state = config_get_state();
-
-	if (state->func_state & FUNC_BTN_TOG) {
-		hfgpio_fdisable_interrupt(GPIO_SWITCH_TOGGLE);
-		state->func_state &= ~FUNC_BTN_TOG;
-	}
-
-	if (state->func_state & FUNC_BTN_PUSH) {
-		hfgpio_fdisable_interrupt(GPIO_SWITCH_PUSH);
-		state->func_state &= ~FUNC_BTN_PUSH;
-	}
-	
-	hftimer_delete(debounce_timer);
-	hftimer_delete(recovery_timer);
 }

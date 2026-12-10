@@ -47,8 +47,7 @@ Wi-Fi-to-serial passthrough work.
   LED, dimmer, or software-I²C drivers.
 - Countdown and cron output timers, their web page and status display were
   removed. Legacy countdown and cron storage remains reserved to preserve
-  existing configuration layout. Internal reboot, debounce and recovery
-  timers remain available.
+  existing configuration layout. The internal reboot timer remains available.
 - The NTP settings page and application time display were removed. The
   timezone field remains reserved for flash compatibility; existing SDK NTP
   settings are not changed by this removal.
@@ -70,18 +69,17 @@ Wi-Fi-to-serial passthrough work.
   listener starts. Other LED
   commands are allowed during the sequence and may be overridden.
 
-## Potential LPB130-only source cleanup
+## LPB130-only cleanup
 
-- Supporting only the current LPB130/LPx30 device could remove roughly a
-  couple hundred lines of legacy LPB100/LPT100 conditional source, mainly
-  platform GPIO mappings and device configuration/UI branches in `src/gpio.c`
-  and `src/config.c`.
-- `src/httpd.c` has no device-specific conditional code; its `#if 1` is
-  unconditional.
-- This would primarily simplify the source, not shrink the firmware: the
-  LPB130 build already excludes the `__LPXX00__` branches at preprocessing
-  time. Revisit config and reserved-slot compatibility before removing legacy
-  definitions.
+- Legacy LPB100/LPT100 branches, the unused application startup source,
+  GPIO deinitialization, unused HTTP redirect, disabled firmware page and
+  unused UART-through build flag were removed.
+- Friendly name, push-button LED control, toggle-switch support and debounce
+  settings were removed. Their legacy flash slots remain reserved.
+- A configured push button is sampled for a continuous hold, using the existing
+  recovery hold time, to enter recovery mode. Short presses do not control the
+  LED. Validate the recovery path on hardware; the dongle button previously
+  observed to reset the module may not be a configured GPIO input.
 
 ## Development network setup
 
@@ -118,11 +116,13 @@ Wi-Fi-to-serial passthrough work.
 
 ## Current UART experiment
 
-- `src/uart.c` provides `uart_init()`, which opens/configures UART1 (debug) and
-  UART0 (CN1/data) at 9600 8N1. The boot ROM banner uses 921600 baud; this
-  application setting does not change the bootloader. UART open/configuration
-  failures are logged. The diagnostic UART heartbeat thread, web controls
-  and endpoint have been removed.
+- `src/uart.c` provides `uart_init()`, which configures UART1 (debug) at
+  921600 8N1 and UART0 (CN1/data) at 9600 8N1. The application mirrors log
+  messages to UART1 as numbered CRLF-terminated lines while retaining the web
+  log. UART initialization and write failures are reported in the web log.
+  UART1 output begins after initialization; earlier messages remain web-only.
+  The diagnostic UART heartbeat thread, web controls and endpoint have been
+  removed.
 - Passthrough experiment stages 1 (idle thread) and 2 (UART1 echo) passed
   hardware testing. Stage 3 tested raw UART0 echo. Initial testing showed
   the UART0 heartbeat but no echo; the FTDI loopback passed and the user confirmed the
@@ -173,10 +173,11 @@ Wi-Fi-to-serial passthrough work.
   An experimental port-8080 update page was removed. Its upload to `/` appeared
   to succeed but did not flash firmware; posting to the SDK's
   `/data_success.html` endpoint was not verified through that page.
-- `src/app_main.c` calls `uart_init()` before starting the TCP listener,
-  then logs the SDK version and build timestamp.
+- `src/app_main.c` calls `uart_init()` before initializing the other application
+  components, then starts the TCP listener and logs the SDK version and build
+  timestamp.
 - The diagnostic UART text-send page and its UART0/UART1 HTTP endpoints have
-  been removed. UART0 remains available to the raw TCP bridge.
+  been removed. UART0 remains available to the Modbus TCP-to-RTU gateway.
 - OTA flashing and the former UART0 web sending were observed on hardware.
   Modbus TCP-to-RTU conversion was added later, as described below.
 

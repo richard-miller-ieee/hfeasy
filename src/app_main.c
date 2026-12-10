@@ -38,14 +38,13 @@ int USER_FUNC app_main(void)
 	/* int i; */
 
 	hfdbg_set_level(DEBUG_LEVEL_NON);
-	
+
+	uart_init();
 	config_init();
 	network_init();
 	hfeasy_gpio_init();
 	led_init();
 	httpd_init();
-	uart_init();
-
 	for (int i = 0; i < 20; i++) {
 		set_led_pin(LED_OFF);
 		msleep(100);

@@ -1,0 +1,402 @@
+{
+  "3000": {
+    "name": "PV1 Input Voltage",
+    "scale": 0.1,
+    "unit": "V",
+    "signed": false,
+    "group": "PV DC Input",
+    "word_pair": null
+  },
+  "3001": {
+    "name": "PV2 Input Voltage",
+    "scale": 0.1,
+    "unit": "V",
+    "signed": false,
+    "group": "PV DC Input",
+    "word_pair": null
+  },
+  "3002": {
+    "name": "PV3 Input Voltage",
+    "scale": 0.1,
+    "unit": "V",
+    "signed": false,
+    "group": "PV DC Input",
+    "word_pair": null
+  },
+  "3003": {
+    "name": "PV1 Input Current",
+    "scale": 0.01,
+    "unit": "A",
+    "signed": false,
+    "group": "PV DC Input",
+    "word_pair": null
+  },
+  "3004": {
+    "name": "PV2 Input Current",
+    "scale": 0.01,
+    "unit": "A",
+    "signed": false,
+    "group": "PV DC Input",
+    "word_pair": null
+  },
+  "3005": {
+    "name": "PV3 Input Current",
+    "scale": 0.01,
+    "unit": "A",
+    "signed": false,
+    "group": "PV DC Input",
+    "word_pair": null
+  },
+  "3006": {
+    "name": "PV1 Power Low",
+    "scale": 1.0,
+    "unit": "W",
+    "signed": false,
+    "group": "PV DC Input",
+    "word_pair": null
+  },
+  "3007": {
+    "name": "PV1 Power High",
+    "scale": 1.0,
+    "unit": "W",
+    "signed": false,
+    "group": "PV DC Input",
+    "word_pair": null
+  },
+  "3008": {
+    "name": "PV2 Power Low",
+    "scale": 1.0,
+    "unit": "W",
+    "signed": false,
+    "group": "PV DC Input",
+    "word_pair": null
+  },
+  "3009": {
+    "name": "PV2 Power High",
+    "scale": 1.0,
+    "unit": "W",
+    "signed": false,
+    "group": "PV DC Input",
+    "word_pair": null
+  },
+  "3010": {
+    "name": "Reserved 3010",
+    "scale": 1.0,
+    "unit": "",
+    "signed": false,
+    "group": "Diagnostics & Parameters",
+    "word_pair": null
+  },
+  "3011": {
+    "name": "Reserved 3011",
+    "scale": 1.0,
+    "unit": "",
+    "signed": false,
+    "group": "Diagnostics & Parameters",
+    "word_pair": null
+  },
+  "3012": {
+    "name": "PV1 Alternate Current",
+    "scale": 0.01,
+    "unit": "A",
+    "signed": true,
+    "group": "PV DC Input",
+    "word_pair": null
+  },
+  "3013": {
+    "name": "Reserved 3013",
+    "scale": 1.0,
+    "unit": "",
+    "signed": false,
+    "group": "Diagnostics & Parameters",
+    "word_pair": null
+  },
+  "3014": {
+    "name": "Grid Voltage Phase R",
+    "scale": 0.1,
+    "unit": "V",
+    "signed": false,
+    "group": "AC Grid Output",
+    "word_pair": null
+  },
+  "3015": {
+    "name": "Grid Voltage Phase S",
+    "scale": 0.1,
+    "unit": "V",
+    "signed": false,
+    "group": "AC Grid Output",
+    "word_pair": null
+  },
+  "3016": {
+    "name": "Grid Voltage Phase T",
+    "scale": 0.1,
+    "unit": "V",
+    "signed": false,
+    "group": "AC Grid Output",
+    "word_pair": null
+  },
+  "3017": {
+    "name": "Grid Frequency",
+    "scale": 0.01,
+    "unit": "Hz",
+    "signed": false,
+    "group": "AC Grid Output",
+    "word_pair": null
+  },
+  "3018": {
+    "name": "Grid Frequency Phase R",
+    "scale": 0.01,
+    "unit": "Hz",
+    "signed": false,
+    "group": "AC Grid Output",
+    "word_pair": null
+  },
+  "3019": {
+    "name": "Grid Frequency Phase S",
+    "scale": 0.01,
+    "unit": "Hz",
+    "signed": false,
+    "group": "AC Grid Output",
+    "word_pair": null
+  },
+  "3020": {
+    "name": "AC Current Phase R",
+    "scale": 0.01,
+    "unit": "A",
+    "signed": true,
+    "group": "AC Grid Output",
+    "word_pair": null
+  },
+  "3021": {
+    "name": "AC Current Phase S",
+    "scale": 0.01,
+    "unit": "A",
+    "signed": true,
+    "group": "AC Grid Output",
+    "word_pair": null
+  },
+  "3022": {
+    "name": "AC Current Phase T",
+    "scale": 0.01,
+    "unit": "A",
+    "signed": true,
+    "group": "AC Grid Output",
+    "word_pair": null
+  },
+  "3023": {
+    "name": "Reserved 3023",
+    "scale": 1.0,
+    "unit": "",
+    "signed": false,
+    "group": "Diagnostics & Parameters",
+    "word_pair": null
+  },
+  "3024": {
+    "name": "Active Power",
+    "scale": 1.0,
+    "unit": "W",
+    "signed": true,
+    "group": "AC Grid Output",
+    "word_pair": null
+  },
+  "3025": {
+    "name": "Inverter Temperature",
+    "scale": 0.1,
+    "unit": "C",
+    "signed": true,
+    "group": "System Telemetry & Status",
+    "word_pair": null
+  },
+  "3026": {
+    "name": "DC-DC Boost Temp",
+    "scale": 0.1,
+    "unit": "C",
+    "signed": true,
+    "group": "System Telemetry & Status",
+    "word_pair": null
+  },
+  "3027": {
+    "name": "Ambient Temperature",
+    "scale": 0.1,
+    "unit": "C",
+    "signed": true,
+    "group": "System Telemetry & Status",
+    "word_pair": null
+  },
+  "3028": {
+    "name": "Reactive Power",
+    "scale": 1.0,
+    "unit": "VAR",
+    "signed": true,
+    "group": "AC Grid Output",
+    "word_pair": null
+  },
+  "3029": {
+    "name": "Power Factor",
+    "scale": 0.001,
+    "unit": "",
+    "signed": true,
+    "group": "AC Grid Output",
+    "word_pair": null
+  },
+  "3030": {
+    "name": "Daily Energy",
+    "scale": 0.01,
+    "unit": "kWh",
+    "signed": false,
+    "group": "Energy Yield Statistics",
+    "word_pair": null
+  },
+  "3031": {
+    "name": "Reserved 3031",
+    "scale": 1.0,
+    "unit": "",
+    "signed": false,
+    "group": "Diagnostics & Parameters",
+    "word_pair": null
+  },
+  "3032": {
+    "name": "Monthly Energy High (3032:3033)",
+    "scale": 1.0,
+    "unit": "raw",
+    "signed": false,
+    "group": "Energy Yield Statistics",
+    "word_pair": "hi_3032_3033"
+  },
+  "3033": {
+    "name": "Monthly Energy Low (3032:3033)",
+    "scale": 0.01,
+    "unit": "kWh",
+    "signed": false,
+    "group": "Energy Yield Statistics",
+    "word_pair": "lo_3032_3033"
+  },
+  "3034": {
+    "name": "Total Energy High (3034:3035)",
+    "scale": 1.0,
+    "unit": "raw",
+    "signed": false,
+    "group": "Energy Yield Statistics",
+    "word_pair": "hi_3034_3035"
+  },
+  "3035": {
+    "name": "Total Energy Low (3034:3035)",
+    "scale": 0.01,
+    "unit": "kWh",
+    "signed": false,
+    "group": "Energy Yield Statistics",
+    "word_pair": "lo_3034_3035"
+  },
+  "3036": {
+    "name": "Total Operating Time",
+    "scale": 1.0,
+    "unit": "h",
+    "signed": false,
+    "group": "Energy Yield Statistics",
+    "word_pair": null
+  },
+  "3037": {
+    "name": "Status / Fault Code",
+    "scale": 1.0,
+    "unit": "",
+    "signed": false,
+    "group": "System Telemetry & Status",
+    "word_pair": null
+  },
+  "3038": {
+    "name": "Cumulative Energy High (3038:3039)",
+    "scale": 1.0,
+    "unit": "raw",
+    "signed": false,
+    "group": "Energy Yield Statistics",
+    "word_pair": "hi_3038_3039"
+  },
+  "3039": {
+    "name": "Cumulative Energy Low (3038:3039)",
+    "scale": 0.01,
+    "unit": "kWh",
+    "signed": false,
+    "group": "Energy Yield Statistics",
+    "word_pair": "lo_3038_3039"
+  },
+  "3040": {
+    "name": "Total Work Time Counter",
+    "scale": 1.0,
+    "unit": "h",
+    "signed": false,
+    "group": "Energy Yield Statistics",
+    "word_pair": null
+  },
+  "3041": {
+    "name": "Internal Bus Voltage",
+    "scale": 0.1,
+    "unit": "V",
+    "signed": false,
+    "group": "System Telemetry & Status",
+    "word_pair": null
+  },
+  "3042": {
+    "name": "GFCI Leakage Current",
+    "scale": 1.0,
+    "unit": "mA",
+    "signed": false,
+    "group": "System Telemetry & Status",
+    "word_pair": null
+  },
+  "3043": {
+    "name": "Fault Record 1",
+    "scale": 1.0,
+    "unit": "",
+    "signed": false,
+    "group": "Diagnostics & Parameters",
+    "word_pair": null
+  },
+  "3044": {
+    "name": "Fault Record 2",
+    "scale": 1.0,
+    "unit": "",
+    "signed": false,
+    "group": "Diagnostics & Parameters",
+    "word_pair": null
+  },
+  "3045": {
+    "name": "Fault Record 3",
+    "scale": 1.0,
+    "unit": "",
+    "signed": false,
+    "group": "Diagnostics & Parameters",
+    "word_pair": null
+  },
+  "3046": {
+    "name": "Fault Record 4",
+    "scale": 1.0,
+    "unit": "",
+    "signed": false,
+    "group": "Diagnostics & Parameters",
+    "word_pair": null
+  },
+  "3047": {
+    "name": "Heatsink Temperature",
+    "scale": 0.1,
+    "unit": "C",
+    "signed": true,
+    "group": "System Telemetry & Status",
+    "word_pair": null
+  },
+  "3048": {
+    "name": "Insulation Resistance",
+    "scale": 1.0,
+    "unit": "kOhm",
+    "signed": false,
+    "group": "System Telemetry & Status",
+    "word_pair": null
+  },
+  "3049": {
+    "name": "Unimplemented / 0xFFFF",
+    "scale": 1.0,
+    "unit": "",
+    "signed": false,
+    "group": "Diagnostics & Parameters",
+    "word_pair": null
+  }
+}

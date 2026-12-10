@@ -1,5 +1,5 @@
 # hfeasy
-Firmware for devices using the HF-LPx100 or LPB130 modules.
+Firmware for an LPB130 Wi-Fi-to-RS485 Modbus TCP-to-RTU gateway.
 
 You can contribute to this project by:
 - Developing code and submit PR's
@@ -17,30 +17,11 @@ After flashing hfeasy, open web page:
   * off: http://\<deviceip\>/state?sw=0
 
 # Recovery mode
-  * The device will reset config options and change to AP mode so that you can re-configure it.
-    * Module: Toggle the switch 6 or more times within 3 sec
-    * Plug: Press and hold the switch for more than 3 sec
+If a push button is configured, holding it for the configured recovery time
+(default 3 seconds) resets configuration and switches the device to AP mode.
+The button does not control the activity LED.
 
-# Known supported devices
-* Wifi Plug ([Ankuoo REC](http://www.lumitek.cn/en/productsd.php?pid=1095), [Ankuoo NEO](https://www.ankuoo.com/products/?sort=1))
-
-![Wifi Plug](http://www.lumitekgroup.com/upload/2015062911265369.jpg)
-
-* Wifi Module (http://www.lumitek.cn/en/productsd.php?pid=1093)
-![Wifi Module](http://www.lumitekgroup.com/upload/2015062315503112.jpg)
-
-* US Wall Switch (AW51011) (https://github.com/ljalves/hfeasy/issues/12)
-
-* G-Homa (https://github.com/ljalves/hfeasy/issues/26)
-
-* Any LPB100/LPT100F/LPB130 device should be supported using the custom config option
-
-
-# Devices supported with manual config:
-
-* Orvibo S20 WiWo-S20-E2 (https://github.com/ljalves/hfeasy/issues/21)
-
-# Firmware
+# Historical firmware
 * [Releases](https://github.com/ljalves/hfeasy/releases/)
 
 * [Old download place](https://drive.google.com/open?id=1HWl-QiYM2u8lW9TAv1M6Kr9DPkj1_wRG)

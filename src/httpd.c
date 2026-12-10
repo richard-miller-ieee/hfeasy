@@ -452,11 +452,6 @@ void iweb_redirect_cbk(char *url, char *rsp)
 	sprintf(rsp, hf_redirect_page, "iweb.html");
 }
 
-void hf_redirect_cbk(char *url, char *rsp)
-{
-	sprintf(rsp, hf_redirect_page, "hf");
-}
-
 void USER_FUNC httpd_init(void)
 {
 	struct hfeasy_state* state = config_get_state();
