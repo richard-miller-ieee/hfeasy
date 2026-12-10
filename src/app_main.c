@@ -22,6 +22,7 @@ SOFTWARE.
 */
 
 #include "hfeasy.h"
+#include "modbus.h"
 
 const hfat_cmd_t user_define_at_cmds_table[] = {
 	{NULL,NULL,NULL,NULL}
@@ -46,7 +47,6 @@ int USER_FUNC app_main(void)
 	httpd_init();
 	mqttcli_init();
 	uart_init();
-	tcp_listener_init();
 
 	for (int i = 0; i < 20; i++) {
 		set_relay_pin(RELAY_OFF);
@@ -54,6 +54,8 @@ int USER_FUNC app_main(void)
 		set_relay_pin(RELAY_ON);
 		msleep(100);
 	}
+	relay_set(RELAY_ON, RELAY_SRC_POWERON);
+	modbus_init();
 
 	log_printf("sdk version(%s) build timestamp %s", hfsys_get_sdk_version(), BUILD_TIMESTAMP);
 

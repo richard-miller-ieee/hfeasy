@@ -567,7 +567,9 @@ static const char *status_page =
 	"%s";
 
 
-const char *relay_change_src[] = { "HTTP", "MQTT", "TIMER", "SWITCH" };
+const char *relay_change_src[] = {
+	"HTTP", "MQTT", "TIMER", "SWITCH", "MODBUS", "UNKNOWN", "POWERON", "UNKNOWN"
+};
 
 static void USER_FUNC httpd_page_status(char *url, char *rsp)
 {
@@ -623,7 +625,7 @@ static void USER_FUNC httpd_page_status(char *url, char *rsp)
 					state.reset_reason, rr, hfsys_get_memory(), uptime,
 					gpio_get_state(GPIO_SWITCH_PUSH) ? "High" : "Low",
 					state.relay_state ? "Closed(On)" : "Open(Off)",
-					relay_change_src[state.relay_modifier & 3],
+					relay_change_src[state.relay_modifier & 7],
 					(state.relay_modifier >> 6) & 1, (state.relay_modifier >> 4) & 3,
 					cd_off, cd_on,
 					state.module_name,

@@ -49,9 +49,9 @@ Wi-Fi-to-serial passthrough work.
   redirect registration. The HTTP page table reserves a terminating slot
   for its registered callbacks.
 - After initialization, the relay pin cycles off/on 20 times, with 100 ms per
-  state, and ends physically on. This operates the connected load. Direct pin
-  changes do not update or publish relay state, which may remain out of sync.
-  Other relay commands are allowed during the sequence and may be overridden.
+  state, and ends on. This operates the connected load. The final state is
+  synchronized and published before the Modbus listener starts. Other relay
+  commands are allowed during the sequence and may be overridden.
 
 ## Potential LPB130-only source cleanup
 
@@ -161,23 +161,21 @@ Wi-Fi-to-serial passthrough work.
 - The diagnostic UART text-send page and its UART0/UART1 HTTP endpoints have
   been removed. UART0 remains available to the raw TCP bridge.
 - OTA flashing and the former UART0 web sending were observed on hardware.
-  Modbus TCP-to-RTU conversion is not implemented.
+  Modbus TCP-to-RTU conversion was added later, as described below.
 
-## TCP listener experiment
+## TCP listener and Modbus gateway
 
 - The initial TCP port 4001 listener accepted and immediately closed
   connections; the user confirmed it was reachable on hardware.
 - One-way TCP-to-UART0 forwarding passed hardware testing with PuTTY in raw
   mode and local line editing forced off. PowerShell also sent individual
   characters and a text burst successfully.
-- The listener now keeps one client connected and forwards raw bytes in both
-  directions between TCP and UART0 at 9600 8N1. Both UART-to-UART forwarding
-  directions are disabled. Socket and UART errors are logged and end the
-  affected connection. The user reports that ASCII forwarding passed in both
-  directions between PuTTY and Tera Term via the dongle and USB-RS485 adapter.
-  The user also reports successful binary Modbus RTU testing over raw TCP.
+- The former raw listener kept one client connected and forwarded bytes in
+  both directions between TCP and UART0 at 9600 8N1. The user reported
+  successful ASCII and binary Modbus RTU testing over this bridge.
 - `testing/mbclient-rtu-over-tcp.py` uses PyModbus 3.9.2 to send FC04
-  input-register requests for device 1 as RTU frames over raw TCP. For example, run
+  input-register requests for device 1 as RTU frames over raw TCP. For example, the
+  former raw bridge could be tested with
   `python testing/mbclient-rtu-over-tcp.py 192.168.0.120 4001 0 2` in the
   `modbuspoll` Conda environment with `testing/mbserver.py COM4` running on
   the USB-RS485 adapter. The expected result is `[111, 222]`. The earlier
@@ -186,16 +184,31 @@ Wi-Fi-to-serial passthrough work.
   zero-based addressing and device ID 1. The earlier FC03 TCP client request
   for address 3001 received exception 02 (illegal data address). The user
   reports the updated FC04 TCP client successfully read the inverter.
-- To test, connect a raw TCP client to the dongle's IP address on port 4001
-  and exchange short ASCII text with the RS485 adapter at UART0. Avoid other
-  UART0 sends during the test.
-  The listener is unauthenticated and is intended for a trusted development
-  network only.
+- The raw listener has been replaced by a single-client Modbus TCP-to-RTU
+  gateway on port 502. It serializes requests on UART0 (9600 8N1), supports
+  FC04 input-register reads of 1–125 registers and forwards RTU exceptions.
+  Other functions return exception 01, invalid FC04 requests return 03,
+  invalid RTU unit IDs return 0A, and UART or response failures return 0B.
+  Broadcasts are not supported. Invalid TCP headers close the connection.
+- RTU responses have a 1-second deadline and a 20 ms inter-byte timeout.
+  After a failed exchange, the gateway discards incoming bytes for a recovery
+  interval and waits for UART silence before sending again. A response delayed
+  beyond that interval cannot be reliably distinguished from a later response.
+- Test with Open ModScan in Modbus TCP mode against the dongle on port 502,
+  device ID 1, FC04, address 0 and count 2, with
+  `python testing/mbserver.py COM4` connected to UART0 over RS485. Expected
+  registers are 111 and 222.
+- The user reports successful Open ModScan-to-inverter testing through the
+  gateway: device ID 1, FC04, zero-based address 3000, count 20, with 67
+  valid responses from 67 polls. The listener is unauthenticated and intended
+  for a trusted network only.
+- Each complete Modbus TCP request and successfully sent response toggles the
+  relay, including exception responses. This also switches any connected load
+  and publishes the relay state over MQTT when connected. Fast exchanges may
+  produce a brief indication. The user reports successful hardware testing.
+- Host-side protocol tests can be run in WSL with the command in
+  `testing/modbus_proxy_test.c`.
 
 ## Next steps
 
-- Consider a virtual COM port for Open ModScan testing over the raw TCP bridge.
-- Test communication with the inverter during daylight, confirming its
-  RS485 settings, Modbus device ID and register addresses.
-- Explore the Wi-Fi/TCP-to-UART0 path for the intended Modbus TCP-to-RTU
-  gateway.
+- Validate the Modbus TCP gateway with the RTU simulator and test error cases.

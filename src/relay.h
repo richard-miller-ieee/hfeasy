@@ -13,6 +13,7 @@
 #define RELAY_SRC_MQTT         1
 #define RELAY_SRC_TIMER        2
 #define RELAY_SRC_SWITCH       3
+#define RELAY_SRC_MODBUS       4
 #define RELAY_SRC_POWERON      6
 
 
