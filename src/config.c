@@ -23,6 +23,10 @@ SOFTWARE.
 
 #include <stdarg.h>
 #include "hfeasy.h"
+#include "modbus.h"
+#ifndef HFEASY_GIT_ORIGIN
+#include "build_git.h"
+#endif
 
 #define CONFIG_MAGIC_VER1  0xcd
 #define CONFIG_OFFSET      0x00
@@ -31,15 +35,7 @@ SOFTWARE.
 struct hfeasy_state state;
 static hftimer_handle_t reset_timer;
 const char BUILD_TIMESTAMP[] = __DATE__ ", " __TIME__;
-static char standard_web_footer[128];
-
-/* Reserved outputs 0-1, LED, push button, reserved GPIO slots 4-9, module type, flags. */
-const int gpio_default_config[DEVICE_END - 1][CONFIG_GPIO_CONFIG + 1]	= 
-{
-	/* plug */
-	{	0, 0, 30, 28, 0, 0, 0, 0, 0, 0, HFM_TYPE_LPB130, 0},
-	
-};
+static char standard_web_footer[512];
 
 int at_cmd(char *cmd, char **words, int nrwords, int maxlen)
 {
@@ -98,7 +94,7 @@ static const char *at_page =
 	"<!DOCTYPE html><html><head><title>HFeasy v%d.%d</title><link rel=\"stylesheet\" href=\"/styles.css\"></head><body onload=\"check()\">"\
 	"<h1>HFeasy</h1><hr>"\
 	"<form action=\"at\" method=\"GET\">"\
-	"<table><tr><th colspan=\"2\">Time settings"\
+	"<table>"\
 	"<tr><td>AT CMD<td><input type=\"text\" name=\"cmd\" value=\"%s\">"\
 	"<tr><td>Answer<td>%s"\
 	"</table></form></body></html>";
@@ -122,16 +118,16 @@ static void USER_FUNC httpd_page_at(char *url, char *rsp)
 const char *hfeasy_web_header =
 	"<!DOCTYPE html><html><head><title>HFeasy</title>"\
 	"<link rel='stylesheet' href='/styles.css'></head><body>"\
-	"<header><h1><a href=\"/\">HFeasy</a></h1></header>"\
+	"<header><h1><a href=\"/\">HFeasy - ModBus Gateway</a></h1></header>"\
 	"<hr><main>";
 
 const char *hfeasy_web_footer = standard_web_footer;
 
 static const char *main_page =
+	"<p>WiFi Modbus TCP-to-RTU gateway for communicating "
+	"with serial Modbus RTU devices.</p>"
 	"<table><tr>"
-	  "<tr><td><a href='config'>Device</a>"
 	  "<tr><td><a href='config_gpio'>GPIO</a>"
-	  "<tr><td><a href='config_wifi'>WiFi</a>"
 	  "<tr><td><a href='config_network'>Network</a>"
 	  "<tr><td><a href='status'>Status</a>"
 	  "<tr><td><a href='log'>Logs</a>"
@@ -157,38 +153,19 @@ static void USER_FUNC httpd_page_main(char *url, char *rsp)
 }
 
 static const char *config_page =
-	"%s"\
-	"<h2>Device configuration</h2>"\
+	"<h3>Device settings</h3>"\
 	"<form action=\"/config\" method=\"GET\"><table>"\
-	"<th colspan=\"2\">Device"\
-	"<TR><TD>Type<TD><select name=\"device\">"\
-	"<option %s value=0>custom</option>"
-	"<option %s value=1>plug</option>"
-	"</select>"\
 	"<tr><td>Module name (id)<td><input type=\"text\" name=\"mn\" value=\"%s\">"\
 	"<tr><td>HTTP auth<td><input type=\"checkbox\" name=\"auth\" value=\"1\" %s>"\
 	"<tr><td>Enable CORS:*<td><input type=\"checkbox\" name=\"cors\" value=\"1\" %s>"\
 	"</table><input type=\"submit\" name=\"apply\" value=\"Apply\"></form>"\
-	"<br>Note: After changing device and/or after setting custom gpio's, save to flash and reboot"\
-	"%s";
+	"<br>Note: After changing configuration, save to flash and reboot";
 
 
-static void USER_FUNC httpd_page_config(char *url, char *rsp)
+int USER_FUNC config_device_section(char *url, char *rsp, size_t size)
 {
 	char tmp[50];
 	int ret;
-	
-	ret = httpd_arg_find(url, "device", tmp);
-	if (ret > 0) {
-		state.cfg.device = atoi(tmp);
-		if (state.cfg.device >= DEVICE_END)
-			state.cfg.device = DEVICE_CUSTOM;
-		/* apply device default gpio config */
-		if (state.cfg.device > DEVICE_CUSTOM) {
-			memcpy(state.cfg.gpio_config, gpio_default_config[state.cfg.device - 1], sizeof(state.cfg.gpio_config));
-		}
-
-	}
 	
 	ret = httpd_arg_find(url, "apply", tmp);
 	if (ret > 0) {
@@ -207,32 +184,22 @@ static void USER_FUNC httpd_page_config(char *url, char *rsp)
 			strcpy(state.module_name, tmp);
 	}
 
-	snprintf(rsp, HTTPD_MAX_PAGE_SIZE, config_page, hfeasy_web_header,
-		state.cfg.device == 0 ? "selected" : "",
-		state.cfg.device == 1 ? "selected" : "",
+	return snprintf(rsp, size, config_page,
 		state.module_name,
 		state.cfg.httpd_settings & HTTPD_AUTH ? "checked" : "",
-		state.cfg.httpd_settings & HTTPD_CORS ? "checked" : "",
-		hfeasy_web_footer
+		state.cfg.httpd_settings & HTTPD_CORS ? "checked" : ""
 	);
-
-	//log_printf("page_size=%d\r\n", strlen(rsp));
 }
 
 
 static const char *config_page_gpio =
 	"%s"\
 	"<h2>GPIO configuration</h2>"\
+	"<p>0 = disabled</p>"\
 	"<form action=\"/config_gpio\" method=\"GET\"><table>"\
-	"<TR><TD>Module type<TD><select %s name=\"hfmod\">"
-	"<option %s value=0>LPB130</option>"
-	"</select>"\
-	"</table>"\
-	"<br>"\
-	"<table><tr><th>Function<th>Pin nr (0=disabled)"\
-	"<TR><TD>LED<TD><input %s type=\"text\" name=\"f2\" value=\"%d\"> Active low:<input %s type=\"checkbox\" name=\"inv_led\" value=\"1\" %s>"\
-	"<TR><TD>Button (push)<TD><input %s type=\"text\" name=\"f3\" value=\"%d\">"\
-	"</table><input %s type=\"submit\" value=\"Apply\"></form>"\
+	"<TR><TD>LED<TD><input type=\"text\" name=\"f2\" value=\"%d\"> Active low:<input type=\"checkbox\" name=\"inv_led\" value=\"1\" %s>"\
+	"<TR><TD>Button (push)<TD><input type=\"text\" name=\"f3\" value=\"%d\">"\
+	"</table><input type=\"submit\" name=\"apply\" value=\"Apply\"></form>"\
 	"<br><hr><form action=\"/config_gpio\" method=\"GET\"><table>"\
 	"<tr><td>Recovery hold time (1000ms to 30000ms)<TD><input type=\"text\" name=\"rt\" value=\"%u\"><TD>Hold the push button for this time to start recovery mode."\
 	"</table><input type=\"submit\" name=\"gpio2\" value=\"Apply\"></form>"\
@@ -244,31 +211,24 @@ static void USER_FUNC httpd_page_config_gpio(char *url, char *rsp)
 	char tmp[50], f[10];
 	int ret, i;
 	
-	if (state.cfg.device == DEVICE_CUSTOM){
-		ret = httpd_arg_find(url, "hfmod", tmp);
-		if (ret > 0) {
-
-			state.cfg.gpio_config[CONFIG_GPIO_MODULE] = atoi(tmp);
-		
-			for (i = 0; i < CONFIG_GPIO_MODULE; i++) {
-				if (i <= CONFIG_GPIO_RESERVED_OUTPUT_END ||
-						(i >= CONFIG_GPIO_RESERVED_START && i <= CONFIG_GPIO_RESERVED_END))
-					continue;
-				sprintf(f, "f%d", i);
-				ret = httpd_arg_find(url, f, tmp);
-				if (ret > 0)
-					state.cfg.gpio_config[i] = atoi(tmp);
-			}
-
-			state.cfg.gpio_config[CONFIG_GPIO_CONFIG] &= ~GPIO_INV_LED;
-			ret = httpd_arg_find(url, "inv_led", tmp);
-			if (ret > 0) {
-				if (tmp[0] == '1')
-					state.cfg.gpio_config[CONFIG_GPIO_CONFIG] |= GPIO_INV_LED;
-			}
-
+	ret = httpd_arg_find(url, "apply", tmp);
+	if (ret > 0) {
+		for (i = 0; i < CONFIG_GPIO_PIN_COUNT; i++) {
+			if (i <= CONFIG_GPIO_RESERVED_OUTPUT_END ||
+					(i >= CONFIG_GPIO_RESERVED_START && i <= CONFIG_GPIO_RESERVED_END))
+				continue;
+			sprintf(f, "f%d", i);
+			ret = httpd_arg_find(url, f, tmp);
+			if (ret > 0)
+				state.cfg.gpio_config[i] = atoi(tmp);
 		}
 
+		state.cfg.gpio_config[CONFIG_GPIO_CONFIG] &= ~GPIO_INV_LED;
+		ret = httpd_arg_find(url, "inv_led", tmp);
+		if (ret > 0) {
+			if (tmp[0] == '1')
+				state.cfg.gpio_config[CONFIG_GPIO_CONFIG] |= GPIO_INV_LED;
+		}
 	}
 	ret = httpd_arg_find(url, "gpio2", tmp);
 	if (ret > 0) {
@@ -284,15 +244,9 @@ static void USER_FUNC httpd_page_config_gpio(char *url, char *rsp)
 	}
 
 	snprintf(rsp, HTTPD_MAX_PAGE_SIZE, config_page_gpio, hfeasy_web_header,
-		
-		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled",
-		state.cfg.gpio_config[CONFIG_GPIO_MODULE] == HFM_TYPE_LPB130 ? "selected" : "",
-		/* gpios*/
-		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled", state.cfg.gpio_config[2],
-		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled", state.cfg.gpio_config[CONFIG_GPIO_CONFIG] & GPIO_INV_LED ? "checked": "",
-		
-		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled", state.cfg.gpio_config[3],
-		state.cfg.device == DEVICE_CUSTOM ? "" : "disabled",
+		state.cfg.gpio_config[2],
+		state.cfg.gpio_config[CONFIG_GPIO_CONFIG] & GPIO_INV_LED ? "checked": "",
+		state.cfg.gpio_config[3],
 		state.cfg.recovery_time,
 		hfeasy_web_footer
 	);
@@ -340,6 +294,9 @@ static const char *status_page =
 	"<hr>"\
 	"<h2>Connectivity</h2>"\
 	"Hostname: %s"\
+	"<hr>"\
+	"<h2>Modbus gateway</h2>"\
+	"TCP port: %d<br>Listener: %s<br>Client: %s<br>Supported function: FC04"\
 	"%s";
 
 
@@ -351,6 +308,9 @@ static void USER_FUNC httpd_page_status(char *url, char *rsp)
 {
 	char uptime[25];
 	char rr[100];
+	char client[40] = "Not connected";
+	const char *listener = "Unavailable";
+	struct modbus_status gateway;
 	uint32_t i, h, m, s, now = hfsys_get_time() / 1000;
 	
 	get_reset_reason(state.reset_reason, rr);
@@ -363,6 +323,23 @@ static void USER_FUNC httpd_page_status(char *url, char *rsp)
 	h = i % 24;
 	i /= 24;
 	sprintf(uptime, "%d days %dh%dm%ds", (int)i, (int)h, (int)m, (int)s);
+
+	if (modbus_get_status(&gateway) == 0) {
+		listener = gateway.listener == MODBUS_LISTENING ? "Listening" :
+		           gateway.listener == MODBUS_FAILED ? "Failed" : "Starting";
+		if (gateway.client_connected) {
+			if (gateway.client_address_valid) {
+				const unsigned char *ip = (const unsigned char *)&gateway.client_address;
+				snprintf(client, sizeof(client), "%u.%u.%u.%u:%u",
+				         (unsigned)ip[0], (unsigned)ip[1], (unsigned)ip[2],
+				         (unsigned)ip[3], (unsigned)gateway.client_port);
+			} else {
+				strcpy(client, "Connected (address unavailable)");
+			}
+		}
+	} else {
+		strcpy(client, "Unavailable");
+	}
 	
 	snprintf(rsp, HTTPD_MAX_PAGE_SIZE, status_page,
 					hfeasy_web_header,
@@ -372,6 +349,7 @@ static void USER_FUNC httpd_page_status(char *url, char *rsp)
 					led_change_src[state.led_modifier & 7],
 					(state.led_modifier >> 4) & 3,
 					state.module_name,
+					MODBUS_TCP_PORT, listener, client,
 					hfeasy_web_footer);
 }
 
@@ -574,7 +552,6 @@ static void USER_FUNC config_load(uint8_t reset)
 		/* init config data */
 		memset(&state.cfg, 0, sizeof(struct hfeasy_config));
 		state.cfg.ver = CONFIG_MAGIC_VER1;
-		state.cfg.device = DEVICE_CUSTOM;
 		
 		if (state.module_name[0] == '\0')
 			strcpy(state.module_name, "HFEASY");
@@ -590,8 +567,8 @@ static void USER_FUNC config_load(uint8_t reset)
 void USER_FUNC config_init(void)
 {
 	snprintf(standard_web_footer, sizeof(standard_web_footer),
-	         "</main><footer><hr><small>(build: %s)</small></footer></body></html>",
-	         BUILD_TIMESTAMP);
+	         "</main><footer><hr><small>Git: %s<br>Commit: %s<br>Build: %s</small></footer></body></html>",
+	         HFEASY_GIT_ORIGIN, HFEASY_GIT_COMMIT, BUILD_TIMESTAMP);
 
 	config_load(0);
 	
@@ -604,7 +581,6 @@ void USER_FUNC config_init(void)
 	
 	/* register webpages */
 	httpd_add_page("/", httpd_page_main, NULL);
-	httpd_add_page("/config", httpd_page_config, NULL);
 	httpd_add_page("/config_gpio", httpd_page_config_gpio, NULL);
 	httpd_add_page("/status", httpd_page_status, NULL);
 	httpd_add_page("/log", httpd_page_log, NULL);

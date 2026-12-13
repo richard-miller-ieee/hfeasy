@@ -63,15 +63,6 @@ int gpio_lpb130[35] =
 	HFM_NOPIN  //HFM_PIN34, GND
 };
 
-#define NR_MODULES 1
-int *gpio_module_types[NR_MODULES] = {
-	gpio_lpb130,
-};
-
-const int gpio_module_nrpins[NR_MODULES] = {
-	34,
-};
-
 int g_module_id = HFM_TYPE_LPB130;
 
 int hf_gpio_fid_to_pid_map_table[HFM_MAX_FUNC_CODE]=
@@ -121,8 +112,6 @@ int hf_gpio_fid_to_pid_map_table[HFM_MAX_FUNC_CODE]=
 	HFM_NOPIN,		/* reserved GPIO config slot 8 */
 	HFM_NOPIN,		/* reserved GPIO config slot 9 */
 };
-
-const int *gpio = NULL;
 
 int *gpio_pin(int n)
 {
@@ -222,34 +211,22 @@ static void USER_FUNC button_handler(void *opaque)
 void USER_FUNC hfeasy_gpio_init(void)
 {
 	struct hfeasy_state *state = config_get_state();
-	int module_type, i, j;
-
-	module_type = state->cfg.gpio_config[CONFIG_GPIO_MODULE];
-	if (module_type < 0 || module_type >= NR_MODULES) {
-		log_printf("gpio: invalid module (%d)", module_type);
-		return;
-	}
-
-	gpio = gpio_module_types[module_type];
-	if (gpio == NULL) {
-		log_printf("gpio: gpio map for this module not supported\n");
-		return;
-	}
+	int i, j;
 
 	/* init pin mapping */
-	for (i = 0; i < CONFIG_GPIO_MODULE; i++) {
+	for (i = 0; i < CONFIG_GPIO_PIN_COUNT; i++) {
 		if (i <= CONFIG_GPIO_RESERVED_OUTPUT_END ||
 				(i >= CONFIG_GPIO_RESERVED_START && i <= CONFIG_GPIO_RESERVED_END)) {
 			hf_gpio_fid_to_pid_map_table[HFGPIO_F_USER_DEFINE + i] = HFM_NOPIN;
 			continue;
 		}
 		if (state->cfg.gpio_config[i] < 0 ||
-		    state->cfg.gpio_config[i] > gpio_module_nrpins[module_type]) {
+		    state->cfg.gpio_config[i] >= (int)(sizeof(gpio_lpb130) / sizeof(gpio_lpb130[0]))) {
 			log_printf("gpio: pin %d at func_id %d out of range (1~%d)",
-								state->cfg.gpio_config[i], i, gpio_module_nrpins[module_type]);
+								state->cfg.gpio_config[i], i, (int)(sizeof(gpio_lpb130) / sizeof(gpio_lpb130[0])) - 1);
 			state->cfg.gpio_config[i] = 0;
 		}		
-		hf_gpio_fid_to_pid_map_table[HFGPIO_F_USER_DEFINE + i] = gpio[state->cfg.gpio_config[i]];
+		hf_gpio_fid_to_pid_map_table[HFGPIO_F_USER_DEFINE + i] = gpio_lpb130[state->cfg.gpio_config[i]];
 		if (hf_gpio_fid_to_pid_map_table[HFGPIO_F_USER_DEFINE + i] == HFM_NOPIN)
 			continue;
 		for (j = 0; j < HFGPIO_F_USER_DEFINE; j++)
@@ -258,7 +235,7 @@ void USER_FUNC hfeasy_gpio_init(void)
 	}
 
 	/* check pin mapping */
-	if (hfgpio_fmap_check(module_type) != 0) {
+	if (hfgpio_fmap_check(HFM_TYPE_LPB130) != 0) {
 		log_printf("gpio: gpio map check error");
 		return;
 	}

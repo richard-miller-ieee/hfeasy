@@ -20,6 +20,9 @@ Wi-Fi-to-serial passthrough work.
   incremental build.
 - The timestamp is shared by the web footer and startup log. The shared web
   layout is used on the pages linked from the main page.
+- The footer also shows the build's Git origin and HEAD commit. The build
+  refreshes these when they change; the commit does not include uncommitted
+  changes. Credentials, query strings, and fragments are omitted from the URL.
 - Use `projects/build_lpxx30/HFEASY_UPGRADE.bin` for the web updater.
 - A full WSL rebuild with `make -B` completed after the recent hardware-feature
   cleanup and generated both firmware images. The build still reports existing
@@ -27,9 +30,11 @@ Wi-Fi-to-serial passthrough work.
 - Each OTA generation automatically backs up the existing
   `projects/build_lpxx30/HFEASY_UPGRADE.bin` as `HFEASY_UPGRADE.bin.1`.
   Older backups rotate through `.2` to `.5`, with `.5` discarded when
-  replaced. The current OTA image and these five backups can be staged and
-  committed; other build outputs remain ignored. `make clean` removes the
-  entire build directory, including the current image and backups. Removing
+  replaced. Serial image generation similarly rotates `HFEASY.bin.1` through
+  `HFEASY.bin.5` before overwriting `HFEASY.bin`. Serial images and backups
+  remain ignored by Git. The current OTA image and its five backups can be
+  staged and committed; other build outputs remain ignored. `make clean`
+  removes the entire build directory, including the current images and backups. Removing
   tracked images also records deletions in Git until restored or rebuilt.
   Successful OTA packaging removes `HFEASY.bin.lzma` and
   `HFEASY.bin.unlzma`, while retaining the serial-upload image.
@@ -71,6 +76,10 @@ Wi-Fi-to-serial passthrough work.
 
 ## LPB130-only cleanup
 
+- GPIO configuration now uses the LPB130 mapping directly; the former module
+  type slot remains reserved to preserve existing flash settings.
+- Device type selection and its GPIO presets were removed. The old device
+  slot remains reserved, and existing GPIO settings remain editable.
 - Legacy LPB100/LPT100 branches, the unused application startup source,
   GPIO deinitialization, unused HTTP redirect, disabled firmware page and
   unused UART-through build flag were removed.

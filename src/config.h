@@ -47,7 +47,7 @@ struct hfeasy_config {
 	uint8_t   reserved_output_config[2];
 
 	/* gpio */
-	int       device;
+	int       reserved_device;
 	int       gpio_config[CONFIG_GPIO_CONFIG+1];
 	
 	uint32_t  recovery_time;
@@ -82,13 +82,8 @@ struct hfeasy_state {
 #define FUNC_LED     0x0002
 
 
-enum {
-	DEVICE_CUSTOM = 0,
-	DEVICE_PLUG,
-	DEVICE_END
-};
-
 void USER_FUNC config_init(void);
+int USER_FUNC config_device_section(char *url, char *rsp, size_t size);
 void USER_FUNC config_save(void);
 void USER_FUNC reboot(void);
 

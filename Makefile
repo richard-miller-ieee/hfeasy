@@ -56,6 +56,17 @@ all:
 #%.bin:%.elf
 $(PROJECT_NAME).bin: $(PROJECT_NAME).elf
 		@echo "-----------------make target:$@ 1st-dep:$< $(makefn3)-----------------"
+		@set -e; \
+		image="$(BUILD_DIR)/$(PROJECT_NAME).bin"; \
+		if [ -f "$$image" ]; then \
+			for i in 4 3 2 1; do \
+				if [ -f "$$image.$$i" ]; then \
+					mv -f "$$image.$$i" "$$image.$$((i + 1))"; \
+				fi; \
+			done; \
+			cp "$$image" "$$image.1"; \
+			cmp "$$image" "$$image.1"; \
+		fi
 		$(OBJCOPY) -O binary $(BUILD_DIR)/$< $(BUILD_DIR)/$@
 		$(OBJDUMP) -h $(BUILD_DIR)/$(PROJECT_NAME).elf > $(BUILD_DIR)/dump.log
 		@echo

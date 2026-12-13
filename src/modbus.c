@@ -1,7 +1,6 @@
 #include "hfeasy.h"
 #include "modbus.h"
 
-#define MODBUS_TCP_PORT 502
 #define MODBUS_TCP_MAX_ADU 260
 #define MODBUS_RTU_MAX_ADU 255
 #define MODBUS_TCP_FRAME_TIMEOUT_MS 2000
@@ -12,6 +11,46 @@
 
 static uint32_t rtu_recovery_start;
 static int rtu_recovery_active;
+static hfthread_mutex_t status_mutex;
+static struct modbus_status gateway_status;
+
+int USER_FUNC modbus_get_status(struct modbus_status *status)
+{
+	if (status_mutex == NULL || hfthread_mutext_lock(status_mutex) != HF_SUCCESS)
+		return -1;
+	*status = gateway_status;
+	hfthread_mutext_unlock(status_mutex);
+	return 0;
+}
+
+static void modbus_set_listener(enum modbus_listener_state listener)
+{
+	if (status_mutex == NULL)
+		return;
+	if (hfthread_mutext_lock(status_mutex) != HF_SUCCESS) {
+		log_printf("modbus: failed to update listener status");
+		return;
+	}
+	gateway_status.listener = listener;
+	hfthread_mutext_unlock(status_mutex);
+}
+
+static void modbus_set_client(const struct sockaddr_in *address, int address_valid)
+{
+	if (status_mutex == NULL)
+		return;
+	if (hfthread_mutext_lock(status_mutex) != HF_SUCCESS) {
+		log_printf("modbus: failed to update client status");
+		return;
+	}
+	gateway_status.client_connected = address != NULL;
+	gateway_status.client_address_valid = address != NULL && address_valid;
+	if (gateway_status.client_address_valid) {
+		gateway_status.client_address = address->sin_addr.s_addr;
+		gateway_status.client_port = ntohs(address->sin_port);
+	}
+	hfthread_mutext_unlock(status_mutex);
+}
 
 static uint16_t modbus_crc(const uint8_t *data, int length)
 {
@@ -249,7 +288,8 @@ static int modbus_process(int fd, uint8_t *request, int length)
 
 static void USER_FUNC modbus_thread(void *opaque)
 {
-	struct sockaddr_in local_addr;
+	struct sockaddr_in local_addr, client_addr;
+	socklen_t client_addr_len;
 	uint8_t request[MODBUS_TCP_MAX_ADU];
 	int listenfd, clientfd, length;
 
@@ -257,6 +297,7 @@ static void USER_FUNC modbus_thread(void *opaque)
 	listenfd = socket(AF_INET, SOCK_STREAM, 0);
 	if (listenfd < 0) {
 		log_printf("modbus: socket failed (%d)", errno);
+		modbus_set_listener(MODBUS_FAILED);
 		hfthread_destroy(NULL);
 		return;
 	}
@@ -268,32 +309,44 @@ static void USER_FUNC modbus_thread(void *opaque)
 	if (bind(listenfd, (struct sockaddr *)&local_addr, sizeof(local_addr)) < 0 ||
 	    listen(listenfd, 1) < 0) {
 		log_printf("modbus: bind or listen failed (%d)", errno);
+		modbus_set_listener(MODBUS_FAILED);
 		close(listenfd);
 		hfthread_destroy(NULL);
 		return;
 	}
+	modbus_set_listener(MODBUS_LISTENING);
 	log_printf("modbus: TCP listening on port %d", MODBUS_TCP_PORT);
 	while (1) {
-		clientfd = accept(listenfd, NULL, NULL);
+		client_addr_len = sizeof(client_addr);
+		clientfd = accept(listenfd, (struct sockaddr *)&client_addr, &client_addr_len);
 		if (clientfd < 0) {
 			log_printf("modbus: accept failed (%d)", errno);
 			msleep(1000);
 			continue;
 		}
+		modbus_set_client(&client_addr,
+		                  client_addr_len >= sizeof(client_addr) && client_addr.sin_family == AF_INET);
 		log_printf("modbus: client connected");
 		while ((length = tcp_read_request(clientfd, request)) > 0) {
 			if (modbus_process(clientfd, request, length) < 0)
 				break;
 		}
 		close(clientfd);
+		modbus_set_client(NULL, 0);
 		log_printf("modbus: client disconnected");
 	}
 }
 
 void USER_FUNC modbus_init(void)
 {
+	if (hfthread_mutext_new(&status_mutex) != HF_SUCCESS) {
+		status_mutex = NULL;
+		log_printf("modbus: failed to create status mutex");
+	}
 	if (hfthread_create((PHFTHREAD_START_ROUTINE)modbus_thread,
 	                    "modbus", 768, NULL, HFTHREAD_PRIORITIES_LOW,
-	                    NULL, NULL) != HF_SUCCESS)
+	                    NULL, NULL) != HF_SUCCESS) {
 		log_printf("modbus: failed to create listener thread");
+		modbus_set_listener(MODBUS_FAILED);
+	}
 }
