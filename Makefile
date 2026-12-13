@@ -12,8 +12,6 @@ OPTFLAGS   = 	-Os -fomit-frame-pointer
 INCLUDE    =  -I$(SDK_PATH)/include/ -I$(SDK_PATH)/include/hsf/ -I$(SDK_PATH)/include/hal/api -I$(SDK_PATH)/include/hal/api
 INCLUDE    += -I$(SDK_PATH)/include/hal/targets/cmsis -I$(SDK_PATH)/include/rtos/rtx/TARGET_CORTEX_M -I$(SDK_PATH)/include/lwip-wifi/arch -I$(SDK_PATH)/include/lwip-sys
 
-TOOLS_CFLAGS = -I$(SDK_PATH)/include
-
 #-std=gnu++98 -fno-rtti
 
 CPPFLAGS  += $(INCLUDE) $(OPTFLAGS) $(DBGFLAGS)
@@ -25,7 +23,7 @@ CFLAGS += -D__LPT230__ -DHF_OTA_SUPPORT -DTOOLCHAIN_GCC_ARM -DLWIP_TIMEVAL_PRIVA
 
 
 LDFLAGS += -Wl,--gc-sections -Wl,--wrap,main -Wl,--wrap,_malloc_r -Wl,--wrap,_free_r -Wl,--wrap,_realloc_r -Wl,--wrap,_calloc_r -mcpu=cortex-m4 
-LDFLAGS += -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=softfp -Wl,-L $(SDK_PATH)/libs/ -lLPBX3Kernel -L $(SDK_PATH)/../Cyassl -lLPBx30SSL -lstdc++ -lsupc++ -lm -lc -lgcc -lnosys -T $(LINKERSCRIPT) -Wl,-Map,$(BUILD_DIR)/$(PROJECT_NAME).map 
+LDFLAGS += -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=softfp -Wl,-L $(SDK_PATH)/libs/ -lLPBX3Kernel -lstdc++ -lsupc++ -lm -lc -lgcc -lnosys -T $(LINKERSCRIPT) -Wl,-Map,$(BUILD_DIR)/$(PROJECT_NAME).map
 
 APPDIR = src
 

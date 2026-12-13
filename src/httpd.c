@@ -434,11 +434,6 @@ static const char *css_page = "* {font-family:sans-serif; font-size:12pt;}\r\n"\
   "header h1 {color:#ffffff;}\r\n"\
   "header a, header a:visited, header a:hover, header a:active {color:#ffffff; text-decoration:none;}\r\n"\
   "footer small {font-size:9pt;}\r\n"\
-  "h6 {font-size:10pt; color:black; text-align:center;}\r\n"\
-  ".button-menu {background-color:#ffffff; color:blue; margin: 10px; text-decoration:none}\r\n"\
-  ".button-link {padding:5px 15px; background-color:#0077dd; color:#fff; border:solid 1px #fff; text-decoration:none}\r\n"\
-  ".button-menu:hover {background:#ddddff;}\r\n"\
-  ".button-link:hover {background:#369;}\r\n"\
   "td {padding:7px;}\r\n"\
   "table {color:black;}\r\n";
 

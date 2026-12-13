@@ -30,6 +30,8 @@ After flashing the device, open `http://<device-ip>:8080/`. The main interface
 links to configuration, status, log, and firmware controls. Configuration
 changes can be saved to flash and the device restarted from the interface.
 
+![HFeasy web interface](screenshots/web-ui.png)
+
 OTA firmware updates are also supported.
 
 HTTP authentication is optional and can be enabled from the device

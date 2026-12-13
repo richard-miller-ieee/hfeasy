@@ -11,7 +11,7 @@ httpd.c  led.c
 
 APPCFLAGS = -D__LPXX30__
 
-USERAPP_OBJS=${addprefix $(OBJECTDIR)/,$(USERAPP_SRC:.c=.o) $(USERAPP_SRC:.c=.o)}
+USERAPP_OBJS=${addprefix $(OBJECTDIR)/,$(USERAPP_SRC:.c=.o)}
 
 .PHONY: force
 
